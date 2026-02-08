@@ -73,7 +73,7 @@ Make a new database by going to 'Databases' and clicking 'Create'
 For example, to use my example test.php make one called `testdb`
 Add a table to that database using 'Create new table'
 That lets you pick number of columns and types of columns, make a table named `users` with an int column `id`, a varchar(string) column `username` and a char\[length256] column `password`
-```
+```php
 $db_server = "localhost";
 $db_user = "root";
 $db_pass = "";
