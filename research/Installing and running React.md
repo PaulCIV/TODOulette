@@ -24,23 +24,21 @@ Run **npm create vite@latest my-react-app -- --template react**
 
 If you receive this message or similar then press y and press Enter: 
 
-	*Need to install the following packages:*
+*Need to install the following packages:*
 
-	*create-vite@6.5.0*
+*create-vite@6.5.0*
 
-	*Ok to proceed? (y)*
+*Ok to proceed? (y)*
 
-Verify the React application is running (it should look something like this):
+Verify the React application is running (it should display something like this):
 
 &nbsp;	*VITE v6.3.5  ready in 217 ms*
 
+*➜ Local: http://localhost:5173/*
 
+*➜ Network: use --host to expose*
 
-	*➜ Local: http://localhost:5173/*
-
-	*➜ Network: use --host to expose*
-
-	*➜ press h + enter to show help*
+*➜ press h + enter to show help*
 
 If the app does not automatically open:
 
@@ -52,15 +50,12 @@ Run **npm run dev**
 
 Verify the React application is running (it should look something like this):
 
-	<i>VITE v6.3.5  ready in 217 ms</i>
+&nbsp;	*VITE v6.3.5  ready in 217 ms*
 
+*➜ Local: http://localhost:5173/*
 
+*➜ Network: use --host to expose*
 
-<i>	➜ Local: http://localhost:5173/</i>
+*➜ press h + enter to show help*
 
-<i>	➜ Network: use --host to expose</i>
-
-<i>	➜ press h + enter to show help</i>
-
-Open your browser and type **localhost:5173** into the address bar to see your app
-
+In the VITE terminal type **o** and hit **Enter** to open your app in your browser
