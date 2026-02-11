@@ -1,4 +1,25 @@
 <?php
+
+function loadEnv($path) {
+    if (!file_exists($path)) {
+        die(json_encode(["error" => ".env file not found"]));
+    }
+
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0) {
+            continue;
+        }
+
+        list($name, $value) = explode('=', $line, 2);
+        $name = trim($name);
+        $value = trim($value);
+
+        $_ENV[$name] = $value;
+    }
+}
+
 loadEnv(__DIR__ . "/../.env");
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
@@ -15,8 +36,10 @@ $conn = new mysqli(
 );
 
 
-$data = json_decode(file_get_contents("php://input"), true);
-$username = $data["username"];
+//$data = json_decode(file_get_contents("php://input"), true);
+
+$username = $_GET["username"];
+//echo $username;
 //$password = $_POST["password"];
 //$hash = password_hash($password, PASSWORD_DEFAULT);
 
@@ -47,4 +70,4 @@ echo json_encode([
 
 $stmt->close();
 $conn->close();
->
+
