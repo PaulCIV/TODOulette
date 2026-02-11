@@ -26,7 +26,7 @@ if (empty($username)) {
     exit;
 }
 
-$stmt = $conn->prepare("SELECT id, username, coins, completed_task_count FROM userdata WHERE username = ?");
+$stmt = $conn->prepare("SELECT id, username, coins, completed_task_count FROM users WHERE username = ?");
 $stmt->bind_param("s", $username);
 $stmt->execute();
 
