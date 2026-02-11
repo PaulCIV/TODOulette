@@ -1,9 +1,9 @@
 <?php
 loadEnv(__DIR__ . "/../.env");
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     http_response_code(405);
-    echo json_encode(["error" => "Only POST method allowed"]);
+    echo json_encode(["error" => "Only GET method allowed"]);
     exit;
 }
 
