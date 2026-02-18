@@ -27,3 +27,7 @@ $conn = new mysqli(
     $_ENV['DB_PASS'],
     $_ENV['DB_NAME']
 );
+
+if (!$conn) {
+    die("Failed to connect to database!");
+}
