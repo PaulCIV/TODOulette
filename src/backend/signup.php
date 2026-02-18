@@ -52,7 +52,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 		exit;
 	}
 
-	$stmt = $conn->prepare("INSERT INTO users (username, password, email, created_at) VALUES(?, ?, ?, NOW())");
+	$stmt = $conn->prepare("INSERT INTO users (username, password_hash, email, created_at) VALUES(?, ?, ?, NOW())");
 	$stmt->bind_param("sss", $username, password_hash($password, PASSWORD_DEFAULT));
 	$stmt->execute();
 	$result = $stmt->get_result();
