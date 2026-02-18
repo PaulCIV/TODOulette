@@ -28,7 +28,9 @@ h1 {
 .divider {
   width: 70%;
   height: 2px;
-  background: goldenrod;
+  background: radial-gradient(circle, #fff8dc 0%,
+    #ffd700 40%,
+    #755505 100%) ;
   margin: 20px 0;
 }
 
@@ -36,6 +38,16 @@ h2 {
   font-size: 18px;
   letter-spacing: 3px;
   margin-bottom: 30px;
+}
+
+/* Signup */
+.signup-box {
+  position: relative;
+  width: 420px;
+  padding: 40px 30px;
+  background: radial-gradient(circle, #fff8e6, #e8c98c);
+  border-radius: 16px;
+  color: black;
 }
 
 /* Login */

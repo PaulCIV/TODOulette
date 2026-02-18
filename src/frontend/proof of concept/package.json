@@ -1,5 +1,6 @@
 {
   "name": "my-react-app",
+  "homepage": "aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2",
   "private": true,
   "version": "0.0.0",
   "type": "module",
