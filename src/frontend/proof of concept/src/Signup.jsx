@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import Filter from "bad-words";
+const filter = new Filter();
 //import assets here
 
 export default function Signup() {
@@ -37,6 +39,22 @@ export default function Signup() {
         if (inputs.username.trim().length < 3) {
             newErrors.username = "Usernames must be at least 3 characters long";
         }
+
+    /* NORMALIZING AND FILTERING USERNAME */
+    function normalizeUsername(input) {
+        return input.toLowerCase().normalize("NFKD").replace(/[@$!0-9]/g, c => ({
+        "@": "a", "$": "s", "!": "i", "0": "o", "1": "l", "3": "e", "5": "s", "7": "t", "9": "g"
+        }[c] || c))
+        .replace(/(.)\1{2,}/g, "$1$1");
+    }
+    function isAllowed(username) {
+        const normalized = normalizeUsername(username);
+        return !filter.isProfane(normalized);
+    }
+    if (!isAllowed(inputs.username)) {
+        newErrors.username = "Username contains inappropriate language";
+    }
+
 
     /* PASSWORD ERROR HANDLING */
         if (containsWhitespace(inputs.password)) {
