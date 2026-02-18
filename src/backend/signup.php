@@ -55,7 +55,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 	$stmt = $conn->prepare("INSERT INTO users (username, password_hash, email, created_at) VALUES(?, ?, ?, NOW())");
 	$stmt->bind_param("sss", $username, password_hash($password, PASSWORD_DEFAULT), $email);
 	$stmt->execute();
-	$result = $stmt->get_result();
 
 	echo json_encode(["success" => "Success!"]);
 	exit;
