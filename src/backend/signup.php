@@ -1,10 +1,9 @@
 <?php
-ini_set('display_errors',0);
+ini_set('display_errors',1);
 session_start();
 include("cors.php");
 include("connection.php");
 
-//$user_data = check_login($conn);
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 	$username = $_POST["username"];
 	$email = $_POST["email"];
@@ -53,8 +52,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 		exit;
 	}
 
-	$stmt = $conn->prepare("INSERT INTO users (username, password, email) VALUES(?, ?, ?)");
-	$stmt->bind_param("sss", $username, password_hash($password, PASSWORD_DEFAULT), $email);
+	$stmt = $conn->prepare("INSERT INTO users (username, password, email, created_at) VALUES(?, ?, ?, NOW())");
+	$stmt->bind_param("sss", $username, password_hash($password, PASSWORD_DEFAULT));
 	$stmt->execute();
 	$result = $stmt->get_result();
 
