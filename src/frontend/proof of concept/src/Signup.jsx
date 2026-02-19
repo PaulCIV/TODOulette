@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import Filter from "bad-words";
-const filter = new Filter();
 //import assets here
 
 export default function Signup() {
+    
     const [inputs, setInputs] = useState({
         username: "",
         email: "",
@@ -11,14 +10,13 @@ export default function Signup() {
         confirmpass: ""
     });
     const [errors, setErrors] = useState({});
-
     const handleChange = (e) => {
         const name = e.target.name;
         const value = e.target.value;
         setInputs(values => ({...values, [name]: value}))
     }
 
-       const handleSubmit = (e) => {
+       const handleSubmit = async (e) => {
         e.preventDefault();
         let newErrors = {};
         const containsWhitespace = str => /\\s/.test(str);
@@ -29,7 +27,7 @@ export default function Signup() {
             const uppercaseRegex = /[A-Z]/;
             return specialCharRegex.test(str) & numbersRegex.test(str) && lowercaseRegex.test(str) && uppercaseRegex.test(str);
         }
-    /* USERNAME ERROR HANDLING*/
+        /* USERNAME ERROR HANDLING*/
         if (containsWhitespace(inputs.username)) {
             newErrors.username = "Usernames cannot contain whitespace";
         }
@@ -39,24 +37,7 @@ export default function Signup() {
         if (inputs.username.trim().length < 3) {
             newErrors.username = "Usernames must be at least 3 characters long";
         }
-
-    /* NORMALIZING AND FILTERING USERNAME */
-    function normalizeUsername(input) {
-        return input.toLowerCase().normalize("NFKD").replace(/[@$!0-9]/g, c => ({
-        "@": "a", "$": "s", "!": "i", "0": "o", "1": "l", "3": "e", "5": "s", "7": "t", "9": "g"
-        }[c] || c))
-        .replace(/(.)\1{2,}/g, "$1$1");
-    }
-    function isAllowed(username) {
-        const normalized = normalizeUsername(username);
-        return !filter.isProfane(normalized);
-    }
-    if (!isAllowed(inputs.username)) {
-        newErrors.username = "Username contains inappropriate language";
-    }
-
-
-    /* PASSWORD ERROR HANDLING */
+        /* PASSWORD ERROR HANDLING */
         if (containsWhitespace(inputs.password)) {
             newErrors.password = "Passwords cannot contain whitespace";
         }
@@ -69,11 +50,11 @@ export default function Signup() {
         if (!entropy(inputs.password)) {
             newErrors.password = "Passwords must contain at least one special character, number, lowercase letter, and uppercase letter";
         }
-    /* CONFIRM PASSWORD ERROR HANDLING */
+        /* CONFIRM PASSWORD ERROR HANDLING */
         if (inputs.password !== inputs.confirmpass) {
             newErrors.confirmpass = "Passwords do not match";
         }
-    /* EMAIL ERROR HANDLING */
+        /* EMAIL ERROR HANDLING */
         if (!inputs.email.trim()) {
             newErrors.email = "Email is required";
         } else if (!/\S+@\S+\.\S+/.test(inputs.email)) {
@@ -82,12 +63,29 @@ export default function Signup() {
 
         setErrors(newErrors);
         if (Object.keys(newErrors).length === 0) {
-            console.log("Form submitted successfully");
-            alert(inputs.username + " " + inputs.password + " " + inputs.confirmpass + " " + inputs.email)
+            // DOING THIS ONCE BACKEND IS SET UP
+            // const response = await fetch("/signup.php", {
+            //     method: "POST",
+            //     headers: {
+            //         "Content-Type": "application/json"
+            //     },
+            //     body: JSON.stringify({
+            //         username: inputs.username,
+            //         email: inputs.email,
+            //         password: inputs.password
+            //     })  
+            // })
+            // const data = await response.json();
+            // if (!response.ok) {
+            //     setErrors({api: data.message || "An error occurred"});}
+            alert("Form submitted successfully!");
+
+        
+           
 
         } else {
             console.log("Form has errors");
-            alert("Form has errors: " + JSON.stringify(newErrors))
+            //alert("Form has errors: " + JSON.stringify(newErrors))
         }
     }
 
@@ -183,6 +181,3 @@ export default function Signup() {
         </div>
     );
 }
-
-
-
