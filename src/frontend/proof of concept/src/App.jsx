@@ -1,7 +1,17 @@
-import Signup from "./Signup";
+import React, { useState } from "react";
+import Login from "./Login";
+import Dashboard from "./Dashboard";
 
 export default function App() {
+  const [user, setUser] = useState(null);
+
   return (
-        <Signup />
-  )
+    <>
+      {user ? (
+        <Dashboard user={user} />
+      ) : (
+        <Login onLogin={setUser} />
+      )}
+    </>
+  );
 }
