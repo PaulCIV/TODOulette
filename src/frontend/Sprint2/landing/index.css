@@ -94,6 +94,14 @@ button:focus-visible {
   font-weight: 500;
 }
 
+.part1 {
+  font-family: 'Archivo';
+}
+
+.part2 {
+  font-family: 'Antic Didone';
+}
+
 .nav-buttons {
   grid-column: 3;
   justify-self: end;
