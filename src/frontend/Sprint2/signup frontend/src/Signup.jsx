@@ -63,22 +63,21 @@ export default function Signup() {
 
         setErrors(newErrors);
         if (Object.keys(newErrors).length === 0) {
-            // DOING THIS ONCE BACKEND IS SET UP
-            const response = await fetch("/signup.php", {
+            const response = await fetch("https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/src/backend/signup.php", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/x-www-form-urlencoded"
                 },
-                body: JSON.stringify({
+                body: new URLSearchParams({
                     username: inputs.username,
                     email: inputs.email,
                     password: inputs.password
                 })  
             })
             const data = await response.json();
-            if (!response.ok) {
-                setErrors({api: data.message || "An error occurred"});}
-            //alert("Form submitted successfully!");
+            if (data.error) {
+                setErrors({api: data.error || "An error occurred"});
+                return;}
             window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
 
         
