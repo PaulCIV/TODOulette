@@ -57,7 +57,7 @@ $token_hash = password_hash($token, PASSWORD_DEFAULT);
 // Store token hash with 10-second expiration (for demo)
 $stmt2 = $conn->prepare("
     INSERT INTO auth_tokens (user_id, token_hash, expires_at)
-    VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 SECOND))
+    VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 600 SECOND))
 ");
 if (!$stmt2) {
     json_out(["error" => "Prepare failed", "details" => $conn->error], 500);
