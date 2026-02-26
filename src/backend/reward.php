@@ -1,8 +1,8 @@
 <?php
-ini_set('display_errors',0);
-session_start();
-include("cors.php");
-include("connection.php");
+
+include(__DIR__ . "/cors.php");
+include(__DIR__ . "/connection.php");
+include(__DIR__ . "/auth.php");
 
 function json_out($arr, $code = 200) {
     http_response_code($code);
@@ -10,73 +10,92 @@ function json_out($arr, $code = 200) {
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    json_out(["error" => "Invalid request method"], 405);
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    json_out(["error" => "POST required"], 405);
 }
-
 
 $user_id = require_auth($conn);
 
-$stmt = $conn->prepare("SELECT coins FROM users WHERE id = ?");
+$reward = $_POST["reward"] ?? null;
+
+if ($reward === null) {
+    json_out(["error" => "Missing reward value"], 400);
+}
+
+if (!filter_var($reward, FILTER_VALIDATE_INT)) {
+    json_out(["error" => "Reward must be an integer"], 400);
+}
+
+$reward = (int)$reward;
+
+if ($reward <= 0) {
+    json_out(["error" => "Reward must be positive"], 400);
+}
+
+if ($reward > 100) {
+    json_out(["error" => "Reward exceeds max limit of 100"], 400);
+}
+
+$stmt = $conn->prepare("
+    SELECT created_at
+    FROM coin_transactions
+    WHERE user_id = ? AND type = 'reward'
+    ORDER BY created_at DESC
+    LIMIT 1
+");
+
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $result = $stmt->get_result();
 
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-	$username = $_POST["username"];
-	$email = $_POST["email"];
-	$password = $_POST["password"];
-
-	if (empty($username)) {
-		echo json_encode(["error" => "Username field empty"]);
-		exit;
-	}
-
-	if (empty($email)) {
-		echo json_encode(["error" => "Email field empty"]);
-		exit;
-	}
-
-	if (empty($password)) {
-		echo json_encode(["error" => "Password cannot be empty"]);
-		exit;
-	}
-
-	//check if username is taken
-	$stmt = $conn->prepare("SELECT 1 FROM users WHERE username = ? LIMIT 1");
-	$stmt->bind_param("s", $username);
-	$stmt->execute();
-	$result = $stmt->get_result();
-	
-	if ($result->num_rows > 0) {
-		echo json_encode(["error" => "Username is already taken"]);
-		exit;
-	}
-
-	//check if password is taken
-	$stmt = $conn->prepare("SELECT 1 FROM users WHERE email = ? LIMIT 1");
-	$stmt->bind_param("s", $email);
-	$stmt->execute();
-	$result = $stmt->get_result();
-	
-	if ($result->num_rows > 0) {
-		echo json_encode(["error" => "User with this email already exists"]);
-		exit;
-	}
-
-	//check email validity
-	if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-		echo json_encode(["error" => "Invalid email"]);
-		exit;
-	}
-
-	$stmt = $conn->prepare("INSERT INTO users (username, password_hash, email, created_at) VALUES(?, ?, ?, NOW())");
-	$stmt->bind_param("sss", $username, password_hash($password, PASSWORD_DEFAULT), $email);
-	$stmt->execute();
-
-	echo json_encode(["success" => "Success!"]);
-	exit;
+if ($row = $result->fetch_assoc()) {
+    $last_time = strtotime($row["created_at"]);
+    if (time() - $last_time < 300) {
+        json_out(["error" => "Reward cooldown active"], 429);
+    }
 }
 
-echo json_encode(["error" => "Invalid request type"]);
+
+$conn->begin_transaction();
+
+try {
+
+    $stmt = $conn->prepare("SELECT coins FROM users WHERE id = ? FOR UPDATE");
+    $stmt->bind_param("i", $user_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    if ($result->num_rows === 0) {
+        throw new Exception("User not found");
+    }
+
+    $user = $result->fetch_assoc();
+    $new_balance = $user["coins"] + $reward;
+
+    // Update user balance
+    $stmt = $conn->prepare("UPDATE users SET coins = ? WHERE id = ?");
+    $stmt->bind_param("ii", $new_balance, $user_id);
+    $stmt->execute();
+
+    // Insert transaction record
+    $stmt = $conn->prepare("
+        INSERT INTO coin_transactions 
+        (user_id, type, amount, balance_after)
+        VALUES (?, 'reward', ?, ?)
+    ");
+
+    $stmt->bind_param("iii", $user_id, $reward, $new_balance);
+    $stmt->execute();
+
+    $conn->commit();
+
+} catch (Exception $e) {
+    $conn->rollback();
+    json_out(["error" => $e->getMessage()], 500);
+}
+
+json_out([
+    "success" => true,
+    "reward_added" => $reward,
+    "new_balance" => $new_balance
+]);
