@@ -24,7 +24,7 @@ h1 {
   letter-spacing: 2px;
   text-align: center;
 }
-#separate fonts for todo and ulette
+/*separate fonts for todo and ulette*/
 .todo{
 font-family: 'Archivo';
 }
@@ -47,7 +47,8 @@ h2 {
 /* Login */
 .login-box {
   position: relative;
-  width: 671px;
+  width: 70%;
+  max-width: 671px;
   padding: 40px 30px;
   background: radial-gradient(circle, #fff8e6, #e8c98c);
   border-radius: 16px;
