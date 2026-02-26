@@ -37,25 +37,23 @@ if ($reward > 100) {
 }
 
 $stmt = $conn->prepare("
-    SELECT created_at
+    SELECT 1
     FROM coin_transactions
-    WHERE user_id = ? AND type = 'reward'
-    ORDER BY created_at DESC
+    WHERE user_id = ?
+      AND type = 'reward'
+      AND created_at > DATE_SUB(NOW(), INTERVAL 10 SECOND)
     LIMIT 1
-");
+"); //the interval should be 5 minutes on the actual product, but i am dropping it to 10 seconds for testing purposes
+
+      //AND created_at > DATE_SUB(NOW(), INTERVAL 5 MINUTE)
 
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $result = $stmt->get_result();
 
-if ($row = $result->fetch_assoc()) {
-    $last_time = strtotime($row["created_at"]);
-    if (time() - $last_time < 300) {
-        json_out(["error" => "Reward cooldown active"], 429);
-    }
+if ($result->num_rows > 0) {
+    json_out(["error" => "Reward cooldown active"], 429);
 }
-
-
 $conn->begin_transaction();
 
 try {
