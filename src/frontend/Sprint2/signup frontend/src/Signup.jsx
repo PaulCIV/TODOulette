@@ -74,10 +74,12 @@ export default function Signup() {
                     password: inputs.password
                 })  
             })
+            //const data = await response;
             const data = await response.json();
             if (data.error) {
-                setErrors({api: data.error || "An error occurred"});
-                return;}
+                setErrors({backend: data.error});
+                return;
+            }
             window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
 
         
@@ -98,6 +100,9 @@ export default function Signup() {
             <div className="divider"></div>
             <h2>SIGN UP</h2>
 
+            {errors.backend && <p className="error" style={{fontSize: "18px"}}>{errors.backend}</p>}
+
+
             <form className="signup-box" onSubmit={handleSubmit}>
                 <div className="form-group">
                     <label>CREATE USERNAME</label>
@@ -111,6 +116,7 @@ export default function Signup() {
                         required
                     />
                     {errors.username && <p className="error">{errors.username}</p>}
+
                 </div>
                 
                 <div className="form-group">
