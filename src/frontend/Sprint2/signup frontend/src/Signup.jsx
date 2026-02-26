@@ -78,7 +78,8 @@ export default function Signup() {
             // const data = await response.json();
             // if (!response.ok) {
             //     setErrors({api: data.message || "An error occurred"});}
-            alert("Form submitted successfully!");
+            //alert("Form submitted successfully!");
+            window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
 
         
            
@@ -170,11 +171,14 @@ export default function Signup() {
                     }}>SIGN UP!</button>
                 </div>
 
-                <div className="signupbottom">
-                    <p style= {{fontSize: "20px"}}>Already have an account?</p>
-                </div>
 
-                <div className="signupbottom">
+
+            </form> 
+
+            <div className="signupbottom">
+                    <p style= {{fontSize: "20px"}}>Already have an account?</p>
+            </div>
+            <div className="signupbottom">
                     <button 
                     style={{
                         background: "#020472",
@@ -184,12 +188,11 @@ export default function Signup() {
                         borderRadius: "999px",
                         fontSize: "20px",
                         fontWeight: "bold"
-                    }}>
+                    }} onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
                         LOG IN!
                     </button>
-                </div>
-
-            </form> 
+            </div>
         </div>
+        
     );
 }
