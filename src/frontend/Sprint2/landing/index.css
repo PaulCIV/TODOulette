@@ -116,9 +116,10 @@ button:focus-visible {
 
 /* Gold Divider */
 .divider {
-  height: 2px;
-  background: linear-gradient(to right, transparent, #caa75d, transparent);
   width: 100%;
+  height: 5px;
+  background: radial-gradient(circle, #EDBC63, #524121);
+  margin: 1px 0;
 }
 
 /* Hero Section */
