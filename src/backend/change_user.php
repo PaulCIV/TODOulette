@@ -36,9 +36,13 @@ $stmt = $conn->prepare("
   UPDATE users SET username=? WHERE id=?
 ");
 $stmt->bind_param("si", $new_user, $user_id);
-$stmt->execute();
 
-json_out([
-  "success" => true,
-  "task_id" => (int)$conn->insert_id
-]);
+if ($stmt->execute()) {
+    json_out([
+        "success" => true,
+        "message" => "Username updated successfully",
+        "new_username" => $new_user
+    ]);
+} else {
+    json_out(["error" => "Database update failed"], 500);
+}
