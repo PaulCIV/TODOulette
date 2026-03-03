@@ -42,11 +42,11 @@ if (!in_array($mime_type, $allowed_types)) {
 // GENERATE UNIQUE FILENAME
 $extension = pathinfo($file["name"], PATHINFO_EXTENSION);
 $new_filename = "profile_" . $user_id . "_" . time() . "." . $extension;
-$upload_path = __DIR__ . "/pfp_uploads/" . $new_filename;
+$upload_path = __DIR__ . "/../pfp_uploads/" . $new_filename;
 
 if (move_uploaded_file($file["tmp_name"], $upload_path)) {
     // Save the relative path or filename in the DB
-    $stmt = $conn->prepare("UPDATE users SET profile_image = ? WHERE id = ?");
+    $stmt = $conn->prepare("UPDATE users SET pfp_path = ? WHERE id = ?");
     $stmt->bind_param("si", $new_filename, $user_id);
 
     if ($stmt->execute()) {
