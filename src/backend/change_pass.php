@@ -44,7 +44,7 @@ if (!is_strong_password($new_pass)) {
 $hashed_password = password_hash($new_pass, PASSWORD_DEFAULT);
 
 $stmt = $conn->prepare("
-  UPDATE users SET password=? WHERE id=?
+  UPDATE users SET password_hash=? WHERE id=?
 ");
 $stmt->bind_param("si", $hashed_password, $user_id);
 
