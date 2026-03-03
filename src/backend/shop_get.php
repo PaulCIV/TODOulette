@@ -48,14 +48,18 @@ if ($total_items === 0) {
     json_out(["error" => "Shop is empty"], 404);
 }
 
-if ($offset >= $total_items) {
-    json_out(["error" => "Page does not exist"], 404);
-}
 
 $stmt = $conn->prepare("
-    SELECT id, name, coin_cost, image_url
-    FROM shop_items
-    ORDER BY coin_cost ASC
+    SELECT 
+        si.id,
+        si.name,
+        si.coin_cost,
+        si.image_url,
+        CASE WHEN ui.item_id IS NULL THEN 0 ELSE 1 END AS owned
+    FROM shop_items si
+    LEFT JOIN user_items ui
+        ON si.id = ui.item_id AND ui.user_id = ?
+    ORDER BY si.coin_cost ASC
     LIMIT ? OFFSET ?
 ");
 
@@ -63,7 +67,7 @@ if (!$stmt) {
     json_out(["error" => "Prepare failed", "details" => $conn->error], 500);
 }
 
-$stmt->bind_param("ii", $items_per_page, $offset);
+$stmt->bind_param("iii", $user_id, $items_per_page, $offset);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -74,7 +78,8 @@ while ($row = $result->fetch_assoc()) {
         "id" => (int)$row["id"],
         "name" => $row["name"],
         "coin_cost" => (int)$row["coin_cost"],
-        "image_url" => $row["image_url"]
+        "image_url" => $row["image_url"],
+        "owned" => (bool)$row["owned"]
     ];
 }
 
