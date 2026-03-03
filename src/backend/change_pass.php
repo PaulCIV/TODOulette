@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json");
-include(__DIR__ . "/src/backend/cors.php");
-include(__DIR__ . "/src/backend/connection.php");
-include(__DIR__ . "/src/backend/auth.php");
+include(__DIR__ . "/cors.php");
+include(__DIR__ . "/connection.php");
+include(__DIR__ . "/auth.php");
 
 function json_out($arr, $code = 200) {
   http_response_code($code);
