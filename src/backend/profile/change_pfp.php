@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json");
-include(__DIR__ . "/cors.php");
-include(__DIR__ . "/connection.php");
-include(__DIR__ . "/auth.php");
+include(__DIR__ . "/src/backend/cors.php");
+include(__DIR__ . "/src/backend/connection.php");
+include(__DIR__ . "/src/backend/auth.php");
 
 function json_out($arr, $code = 200) {
   http_response_code($code);
@@ -10,6 +10,7 @@ function json_out($arr, $code = 200) {
   exit;
 }
 
+#VALIDATE REQUEST FIELDS
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
 if (!isset($_FILES["profile_pic"]) || $_FILES["profile_pic"]["error"] !== UPLOAD_ERR_OK) {
     json_out(["error" => "No file uploaded or upload error occurred"], 400);

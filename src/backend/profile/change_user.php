@@ -1,15 +1,15 @@
 <?php
 header("Content-Type: application/json");
-include(__DIR__ . "/cors.php");
-include(__DIR__ . "/connection.php");
-include(__DIR__ . "/auth.php");
+include(__DIR__ . "/src/backend/cors.php");
+include(__DIR__ . "/src/backend/connection.php");
+include(__DIR__ . "/src/backend/auth.php");
 
 function json_out($arr, $code = 200) {
   http_response_code($code);
   echo json_encode($arr);
   exit;
 }
-
+#VALIDATE REQUEST FIELDS
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
 if (!isset($_POST["new_user"]) || !isset($_POST["confirm_user"])) {
     json_out(["error" => "Missing required fields"], 400);

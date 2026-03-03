@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json");
-include(__DIR__ . "/cors.php");
-include(__DIR__ . "/connection.php");
-include(__DIR__ . "/auth.php");
+include(__DIR__ . "/src/backend/cors.php");
+include(__DIR__ . "/src/backend/connection.php");
+include(__DIR__ . "/src/backend/auth.php");
 
 function json_out($arr, $code = 200) {
   http_response_code($code);
@@ -16,9 +16,9 @@ function is_strong_password($password) {
     $hasLower = preg_match('@[a-z]@', $password);
     $hasNumber = preg_match('@[0-9]@', $password);
     $hasSpecial = preg_match('@[^\w]@', $password);
-    return $hasUpper && $hasLower && ($hasNumber || $hasSpecial);
+    return $hasUpper && $hasLower && $hasNumber && $hasSpecial;
 }
-
+#VALIDATE REQUEST FIELDS
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
 if (!isset($_POST["new_pass"]) || !isset($_POST["confirm_pass"])) {
     json_out(["error" => "Missing required fields"], 400);
