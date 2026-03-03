@@ -35,9 +35,8 @@ export default function Login({onSubmit}) {
         localStorage.setItem("user", JSON.stringify(data.user));
 
         //nav to homepage
-        //window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/homepage/";
-        //for testing purposes now go to landing page since we dont have a home page yet
-        window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/landing/";
+        window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/";
+        
     }catch (err) {
       setError("Error")
     }

@@ -5,6 +5,8 @@
 
 body {
   margin: 0;
+  /*disables scrolling, no white space below or above*/
+  overflow: hidden;
 }
 
 .page {
@@ -99,7 +101,6 @@ button {
 }
 
 .submit {
-  width: 93px;
   background: #166534;
   font-size: 20px;
 }
