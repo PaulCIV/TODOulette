@@ -11,6 +11,9 @@ function json_out($arr, $code = 200) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
+if (!isset($_POST["new_user"]) || !isset($_POST["confirm_user"])) {
+    json_out(["error" => "Missing required fields"], 400);
+}
 
 $user_id = require_auth($conn);
 

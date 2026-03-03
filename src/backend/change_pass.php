@@ -20,6 +20,9 @@ function is_strong_password($password) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
+if (!isset($_POST["new_pass"]) || !isset($_POST["confirm_pass"])) {
+    json_out(["error" => "Missing required fields"], 400);
+}
 
 $user_id = require_auth($conn);
 

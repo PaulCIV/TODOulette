@@ -11,6 +11,9 @@ function json_out($arr, $code = 200) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
+if (!isset($_FILES["profile_pic"]) || $_FILES["profile_pic"]["error"] !== UPLOAD_ERR_OK) {
+    json_out(["error" => "No file uploaded or upload error occurred"], 400);
+}
 
 $user_id = require_auth($conn);
 
