@@ -36,16 +36,15 @@ $finfo = new finfo(FILEINFO_MIME_TYPE);
 $mime_type = $finfo->file($file["tmp_name"]);
 
 if (!in_array($mime_type, $allowed_types)) {
-    json_out(["error" => "Invalid file type. Only JPG, PNG, and WebP are allowed"], 400);
+    json_out(["error" => "Invalid file type. Only JPG or PNG are allowed"], 400);
 }
 
 // GENERATE UNIQUE FILENAME
 $extension = pathinfo($file["name"], PATHINFO_EXTENSION);
 $new_filename = "profile_" . $user_id . "_" . time() . "." . $extension;
-$upload_path = __DIR__ . "/uploads/" . $new_filename;
+$upload_path = __DIR__ . "/pfp_uploads/" . $new_filename;
 
 if (move_uploaded_file($file["tmp_name"], $upload_path)) {
-    
     // Save the relative path or filename in the DB
     $stmt = $conn->prepare("UPDATE users SET profile_image = ? WHERE id = ?");
     $stmt->bind_param("si", $new_filename, $user_id);
@@ -54,7 +53,7 @@ if (move_uploaded_file($file["tmp_name"], $upload_path)) {
         json_out([
             "success" => true,
             "message" => "Profile picture updated",
-            "url" => "/uploads/" . $new_filename
+            "url" => "/pfp_uploads/" . $new_filename
         ]);
     } else {
         json_out(["error" => "Database update failed"], 500);
