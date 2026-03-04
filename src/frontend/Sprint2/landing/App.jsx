@@ -11,7 +11,7 @@ function App() {
         </h1>
 
         <div className="nav-buttons">
-          <button>ABOUT</button>
+          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"}>ABOUT</button>
           <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"}>SIGN-UP</button>
           <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>LOGIN</button>
         </div>
