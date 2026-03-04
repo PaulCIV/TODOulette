@@ -175,3 +175,41 @@ button:focus-visible {
   height: auto;
   opacity: 0.3;
 }
+
+@media (max-width: 768px) {
+  .navbar {
+    grid-template-columns: 1fr;
+    padding: 15px 20px;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .hero {
+    height: 60vh;
+    padding: 60px 20px;
+  }
+
+  .hero h2 {
+    font-size: 26px;
+    margin-bottom: 20px;
+  }
+
+  .cta {
+    padding: 12px 28px;
+    font-size: 16px;
+  }
+
+  .roulette {
+    position: absolute;
+    bottom: -45%;
+    left: auto;
+    transform: none;
+    width: 270vw;
+    max-width: none;
+  }
+
+  .wheel-img {
+    width: 100%;
+    opacity: .3;
+  }
+}
