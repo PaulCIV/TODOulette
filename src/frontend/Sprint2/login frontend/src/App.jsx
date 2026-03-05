@@ -12,7 +12,7 @@ export default function Login({onSubmit}) {
 
     setError("");
     try {
-      const response = await fetch("https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/login.php", {
+      const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/login.php", {
         method: "POST",
         headers: {
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -33,9 +33,14 @@ export default function Login({onSubmit}) {
       //successful login, store and go to home page
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
+        //localStorage.setItem("coins", data.user.coins);
 
+        //if (data.success) {
+        //  localStorage.setItem("username", data.user.username);
+        //  localStorage.setItem("coins", data.user.coins);
+        //}
         //nav to homepage
-        window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/";
+        window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/";
         
     }catch (err) {
       setError("Error")
@@ -45,10 +50,12 @@ export default function Login({onSubmit}) {
 
   return (
     <div className="page">
+      <header class="navbar" >
       <h1>
         <span className="todo">Todo</span>
         <span className="ulette">ulette</span>
 </h1>
+</header>
       <div className="divider"></div>
       <h2>LOG IN AND WIN BIG</h2>
 
@@ -80,7 +87,7 @@ export default function Login({onSubmit}) {
         </div>
 
         <p className="signup-text">DON'T HAVE AN ACCOUNT?</p>
-        <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"} type="button" className="signup">SIGN UP NOW! </button>
+        <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"} type="button" className="signup">SIGN UP NOW! </button>
       </form>
     </div>
   );
