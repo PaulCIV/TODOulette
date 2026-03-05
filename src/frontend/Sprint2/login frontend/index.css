@@ -16,14 +16,14 @@ body {
 .page {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at top, #163b27, #08140d);
+  background: radial-gradient(circle at center, #163d2a, #0f2b1e 70%);
   color: white;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-h1 {
+ h1 {
   grid-column: 2;
   justify-self: center;
   font-size: 40px;
@@ -162,6 +162,8 @@ button {
     z-index: 1000;
 }
 
+
+
 :root {
     font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
     line-height: 1.5;
@@ -170,4 +172,44 @@ button {
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 12px 14px;
+    column-gap: 8px;
+    display: grid;
+  }
+
+  .nav-buttons {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: block;
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .username, .coins {
+    font-size: 12px;
+    max-width: 92px;
+  }
+
+  h1 {
+    font-size: 26px;
+    letter-spacing: 1px;
+    top: 2px;
+    margin-top: 0px;
+    position: relative;
+  }
+
+  button {
+    padding: 9px 16px;
+  }
 }
