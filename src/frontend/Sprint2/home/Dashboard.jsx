@@ -14,30 +14,35 @@ export default function Dashboard({ users }) {
   
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+
+    if (!storedUser) {
+      window.location.href =
+        "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+      return;
     }
-  }, []);
+
+  setUser(JSON.parse(storedUser));
+}, []);
 
   useEffect(() => {
-  const fetchCoins = async () => {
-    try {
-      const response = await fetch(
-        "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/balance.php"
-      );
+    const fetchCoins = async () => {
+      try {
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/balance.php"
+        );
 
-      const data = await response.json();
+        const data = await response.json();
 
-      if (!data.success) {
-        throw new Error("Failed to fetch balance");
+        if (!data.success) {
+          throw new Error("Failed to fetch balance");
+        }
+
+        setCoins(data.coins);
+
+      } catch (error) {
+        console.error("Error fetching coins:", error);
       }
-
-      setCoins(data.coins);
-
-    } catch (error) {
-      console.error("Error fetching coins:", error);
-    }
-  };
+    };
 
   fetchCoins();
 }, []);
@@ -47,7 +52,7 @@ export default function Dashboard({ users }) {
 
       try {
         const response = await fetch(
-          "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/task_get.php"
+          "/CSE442/2026-Spring/cse-442k/backend/task_get.php"
         );
 
         if (!response.ok) {
@@ -68,9 +73,21 @@ export default function Dashboard({ users }) {
 
   const handleKeyDown = async (e) => {
     if (e.key === "Enter" && newTask.trim() !== "") {
+      const trimmedTask = newTask.trim();
+
+      // 🔹 Check for duplicates (case-insensitive)
+      const isDuplicate = tasks.some(
+        task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        console.warn("Duplicate task not allowed");
+        return; // Stop execution if duplicate found
+      }
+      
       try {
         const response = await fetch(
-          "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
+          "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
           {
             method: "POST",
             headers: {
@@ -107,6 +124,7 @@ export default function Dashboard({ users }) {
   };
 
   const spinWheel = async () => {
+    if (tasks.length === 0) return;
     if (spinning) return;
 
     setSpinning(true);
@@ -114,7 +132,7 @@ export default function Dashboard({ users }) {
 
     try {
       const response = await fetch(
-        "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/task_spin.php",
+        "/CSE442/2026-Spring/cse-442k/backend/task_spin.php",
         {
           method: "GET",
         }
@@ -151,7 +169,7 @@ export default function Dashboard({ users }) {
 
     try {
       const response = await fetch(
-        "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/task_delete.php",
+        "/CSE442/2026-Spring/cse-442k/backend/task_delete.php",
         {
           method: "POST",
           headers: {
@@ -184,6 +202,7 @@ export default function Dashboard({ users }) {
     }
   };
 
+  if (!user) return null;
   return (
     <div className="landing">
       <header className="navbar">
@@ -192,8 +211,8 @@ export default function Dashboard({ users }) {
           <div className="userblock">
             <div className="username">{user?.username}</div>
             <div className="coins">
-              {coins}
               <span className="coindot"></span>
+              {coins}
             </div>
           </div>
         </div>
@@ -205,9 +224,9 @@ export default function Dashboard({ users }) {
 
         {/* Desktop Nav Buttons */}
         <div className="nav-buttons">
-          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
         </div>
 
         {/* Mobile Nav Hamburger */}
@@ -217,9 +236,9 @@ export default function Dashboard({ users }) {
           </button>
 
           <div className={`dropdown ${menuOpen ? "open" : ""}`}>
-            <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-            <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-            <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
           </div>
         </div>
       </header>
