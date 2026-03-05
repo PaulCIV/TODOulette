@@ -26,7 +26,6 @@ body {
 }
 
 h1 {
-  margin-top: 10px;
   font-size: 48px;
   font-weight: 300;
   letter-spacing: 2px;
@@ -84,7 +83,7 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 15px 40px;
+  padding: 20px 40px;
 }
 
 .logo {
@@ -92,6 +91,8 @@ button:focus-visible {
   justify-self: center;
   font-size: 40px;
   font-weight: 500;
+  top: 5px;
+  position: relative;
 }
 
 .part1 {
@@ -176,12 +177,66 @@ button:focus-visible {
   opacity: 0.3;
 }
 
+.mobile-menu {
+  display: none;
+  position: relative;
+  justify-self: end;
+}
+
+.hamburger {
+  background: none;
+  border: none;
+  font-size: 34px;
+  color: #f3e4c3;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: none;
+  display: inline-flex;
+  line-height: 1;
+}
+
+.dropdown {
+  display: none;
+  position: absolute;
+  top: 60px;
+  right: 14px;
+  background: radial-gradient(circle, #fff8e6, #e8c98c);
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #0006;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 150px;
+  z-index: 2000;
+}
+
+.dropdown.open{
+  display: flex;
+}
+
 @media (max-width: 768px) {
   .navbar {
-    grid-template-columns: 1fr;
-    padding: 15px 20px;
-    text-align: center;
-    gap: 10px;
+    padding: 12px 14px;
+    column-gap: 8px;
+  }
+
+  .logo {
+    letter-spacing: 1px;
+    font-size: 26px;
+    top: 2px;
+  }
+
+  .nav-buttons {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: block;
+    max-height: 34px;
+  }
+
+  button {
+    padding: 9px 16px;
   }
 
   .hero {
