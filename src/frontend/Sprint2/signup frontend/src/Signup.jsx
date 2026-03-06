@@ -105,7 +105,7 @@ export default function Signup() {
             
             <h2>SIGN UP</h2>
             
-            {errors.backend && <p className="error" style={{fontSize: "16px"}}>{errors.backend}</p>}
+            {errors.backend && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.backend}</p>}
             
             <form className="signup-box" onSubmit={handleSubmit}>
                     <label>CREATE USERNAME</label>
@@ -118,7 +118,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.username && <p className="error">{errors.username}</p>}
+                    {errors.username && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.username}</p>}
                 
                     <label>ENTER EMAIL</label>
                     <input 
@@ -130,7 +130,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.email && <p className="error">{errors.email}</p>}
+                    {errors.email && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.email}</p>}
                 
                     <label>ENTER PASSWORD</label>
                     <input 
@@ -142,7 +142,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.password && <p className="error">{errors.password}</p>}
+                    {errors.password && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.password}</p>}
 
                 
                     <label>CONFIRM PASSWORD</label>
@@ -155,7 +155,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.confirmpass && <p className="error">{errors.confirmpass}</p>}
+                    {errors.confirmpass && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.confirmpass}</p>}
 
                 
                 <div className="actions">
