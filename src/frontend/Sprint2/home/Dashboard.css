@@ -22,7 +22,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(circle at center, #163d2a 0%, #0f2b1e 70%);
+  background: radial-gradient(circle at top, #163d2a 0%, #0f2b1e 70%);
 }
 
 h1 {
@@ -264,6 +264,8 @@ button:focus-visible {
     height: 45px;
     border-radius: 999px;
     background: radial-gradient(circle at 30% 25%, #fff, #ddd 35%, #aaa);
+    background-size: cover;
+    background-position: center;
 }
 
 .userblock {
