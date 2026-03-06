@@ -9,20 +9,37 @@ export default function Dashboard({ users }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [coins, setCoins] = useState(0);
+  const [avatarPath, setAvatarPath] = useState("");
 
   const [user, setUser] = useState(null);
-  
+
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
+    const fetchUserInfo = async () => {
+      try {
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
+        );
 
-    if (!storedUser) {
-      window.location.href =
-        "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
-      return;
-    }
+        const data = await response.json();
 
-  setUser(JSON.parse(storedUser));
-}, []);
+        if (!data.success) {
+          window.location.href =
+            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+          return;
+        }
+
+        setAvatarPath("/CSE442/2026-Spring/cse-442k/pfp_uploads/" + data.data.pfp_path);
+        setUser(data.data.username);
+
+      } catch (error) {
+        console.error("Error fetching user info:", error);
+      }
+
+      
+    };
+
+    fetchUserInfo();
+  }, []);
 
   useEffect(() => {
     const fetchCoins = async () => {
@@ -207,7 +224,14 @@ export default function Dashboard({ users }) {
     <div className="landing">
       <header className="navbar">
         <div className="profile">
-          <div className="avatar"></div>
+          <div
+            className="avatar"
+            style={{
+              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center"
+            }}
+          ></div>
           <div className="userblock">
             <div className="username">{user?.username}</div>
             <div className="coins">
@@ -280,6 +304,7 @@ export default function Dashboard({ users }) {
           value={newTask}
           onChange={(e) => setNewTask(e.target.value)}
           onKeyDown={handleKeyDown}
+          maxLength={50}
         />
         </div>
       </div>
