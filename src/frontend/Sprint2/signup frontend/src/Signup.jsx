@@ -19,7 +19,7 @@ export default function Signup() {
        const handleSubmit = async (e) => {
         e.preventDefault();
         let newErrors = {};
-        const containsWhitespace = str => /\\s/.test(str);
+        const containsWhitespace = str => /\s/.test(str);
         function entropy(str) {
             const specialCharRegex = /[!@#$%^&*(),.?":{}|<>]/;
             const numbersRegex = /[0-9]/;
@@ -30,6 +30,12 @@ export default function Signup() {
         /* USERNAME ERROR HANDLING*/
         if (containsWhitespace(inputs.username)) {
             newErrors.username = "Usernames cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.password)) {
+            newErrors.password = "Passwords cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.email)) {
+            newErrors.email = "Emails cannot contain whitespace";
         }
         if (!inputs.username.trim()) {
             newErrors.username = "Username is required";
@@ -63,7 +69,7 @@ export default function Signup() {
 
         setErrors(newErrors);
         if (Object.keys(newErrors).length === 0) {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/src/backend/signup.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/signup.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -81,7 +87,7 @@ export default function Signup() {
                 return;
             }
             window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
-
+    
         
            
 
@@ -105,7 +111,7 @@ export default function Signup() {
             
             <h2>SIGN UP</h2>
             
-            {errors.backend && <p className="error" style={{fontSize: "16px"}}>{errors.backend}</p>}
+            {errors.backend && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.backend}</p>}
             
             <form className="signup-box" onSubmit={handleSubmit}>
                     <label>CREATE USERNAME</label>
@@ -118,7 +124,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.username && <p className="error">{errors.username}</p>}
+                    {errors.username && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.username}</p>}
                 
                     <label>ENTER EMAIL</label>
                     <input 
@@ -130,7 +136,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.email && <p className="error">{errors.email}</p>}
+                    {errors.email && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.email}</p>}
                 
                     <label>ENTER PASSWORD</label>
                     <input 
@@ -142,7 +148,7 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.password && <p className="error">{errors.password}</p>}
+                    {errors.password && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.password}</p>}
 
                 
                     <label>CONFIRM PASSWORD</label>
@@ -155,12 +161,12 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.confirmpass && <p className="error">{errors.confirmpass}</p>}
+                    {errors.confirmpass && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.confirmpass}</p>}
 
                 
                 <div className="actions">
                     <button type="submit" className="submit">SIGN UP</button>
-                    <button className="login" onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
+                    <button className="login" onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
                         LOG IN</button> </div>
                                
 
