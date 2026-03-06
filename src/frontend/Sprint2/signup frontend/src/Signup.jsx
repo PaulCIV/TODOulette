@@ -63,7 +63,7 @@ export default function Signup() {
 
         setErrors(newErrors);
         if (Object.keys(newErrors).length === 0) {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/src/backend/signup.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/signup.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -81,7 +81,7 @@ export default function Signup() {
                 return;
             }
             window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
-
+    
         
            
 
@@ -160,7 +160,7 @@ export default function Signup() {
                 
                 <div className="actions">
                     <button type="submit" className="submit">SIGN UP</button>
-                    <button className="login" onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
+                    <button className="login" onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
                         LOG IN</button> </div>
                                
 
