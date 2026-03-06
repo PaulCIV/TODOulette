@@ -19,7 +19,7 @@ export default function Signup() {
        const handleSubmit = async (e) => {
         e.preventDefault();
         let newErrors = {};
-        const containsWhitespace = str => /\\s/.test(str);
+        const containsWhitespace = str => /\s/.test(str);
         function entropy(str) {
             const specialCharRegex = /[!@#$%^&*(),.?":{}|<>]/;
             const numbersRegex = /[0-9]/;
@@ -30,6 +30,12 @@ export default function Signup() {
         /* USERNAME ERROR HANDLING*/
         if (containsWhitespace(inputs.username)) {
             newErrors.username = "Usernames cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.password)) {
+            newErrors.password = "Passwords cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.email)) {
+            newErrors.email = "Emails cannot contain whitespace";
         }
         if (!inputs.username.trim()) {
             newErrors.username = "Username is required";
