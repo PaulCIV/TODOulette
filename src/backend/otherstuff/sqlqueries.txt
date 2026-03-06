@@ -1,0 +1,37 @@
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    email VARCHAR(50) UNIQUE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    coins INT NOT NULL DEFAULT 0,
+    completed_task_count INT NOT NULL DEFAULT 0,
+);
+
+//coin_transactions table is for keeping track of any coin increments and decrements
+CREATE TABLE coin_transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    type ENUM('reward','purchase','admin_adjustment') NOT NULL,
+    amount INT NOT NULL,
+    reference_id INT NULL,
+    balance_after INT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX(user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+//user_items table for keeping track of users' purchases
+CREATE TABLE user_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    item_id INT NOT NULL,
+    purchased_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY unique_user_item (user_id, item_id),
+
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (item_id) REFERENCES shop_items(id)
+);
