@@ -11,7 +11,7 @@ function json_out($arr, $code = 200) {
 }
 
 function is_strong_password($password) {
-    if (strlen($password) < 10) return false;
+    if (strlen($password) < 8) return false;
     $hasUpper = preg_match('@[A-Z]@', $password);
     $hasLower = preg_match('@[a-z]@', $password);
     $hasNumber = preg_match('@[0-9]@', $password);
