@@ -13,7 +13,6 @@ export default function Dashboard({ users }) {
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
 
-  // SINGLE DATA FETCH (parallel)
   useEffect(() => {
     const fetchAllData = async () => {
       try {

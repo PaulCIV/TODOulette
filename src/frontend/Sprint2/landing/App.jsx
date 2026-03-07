@@ -1,7 +1,11 @@
 import "./App.css";
 import wheelImg from "./assets/roulette wheel.png";
+import React, { useState } from "react";
+
 
 function App() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="landing">
       <header className="navbar">
@@ -11,9 +15,21 @@ function App() {
         </h1>
 
         <div className="nav-buttons">
-          <button>ABOUT</button>
-          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"}>SIGN-UP</button>
-          <button onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>LOGIN</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/about/"}>ABOUT</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"}>SIGN-UP</button>
+          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>LOGIN</button>
+        </div>
+
+        <div className="mobile-menu">
+          <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
+            ☰
+          </button>
+
+          <div className={`dropdown ${menuOpen ? "open" : ""}`}>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/about/"}>ABOUT</button>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/"}>SIGN-UP</button>
+            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>LOGIN</button>
+          </div>
         </div>
       </header>
 
@@ -22,7 +38,7 @@ function App() {
       <main className="hero">
         <h2>Make Productivity Easy</h2>
 
-        <button className="cta" onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>GET STARTED</button>
+        <button className="cta" onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>GET STARTED</button>
 
         <div className="roulette">
           <img src={wheelImg} alt="Roulette Wheel" className="wheel-img" />

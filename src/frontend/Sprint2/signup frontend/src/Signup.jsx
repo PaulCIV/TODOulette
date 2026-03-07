@@ -19,7 +19,7 @@ export default function Signup() {
        const handleSubmit = async (e) => {
         e.preventDefault();
         let newErrors = {};
-        const containsWhitespace = str => /\\s/.test(str);
+        const containsWhitespace = str => /\s/.test(str);
         function entropy(str) {
             const specialCharRegex = /[!@#$%^&*(),.?":{}|<>]/;
             const numbersRegex = /[0-9]/;
@@ -30,6 +30,12 @@ export default function Signup() {
         /* USERNAME ERROR HANDLING*/
         if (containsWhitespace(inputs.username)) {
             newErrors.username = "Usernames cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.password)) {
+            newErrors.password = "Passwords cannot contain whitespace";
+        }
+        if (containsWhitespace(inputs.email)) {
+            newErrors.email = "Emails cannot contain whitespace";
         }
         if (!inputs.username.trim()) {
             newErrors.username = "Username is required";
@@ -63,7 +69,7 @@ export default function Signup() {
 
         setErrors(newErrors);
         if (Object.keys(newErrors).length === 0) {
-            const response = await fetch("https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/src/backend/signup.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/signup.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -80,8 +86,8 @@ export default function Signup() {
                 setErrors({backend: data.error});
                 return;
             }
-            window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
-
+            window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
+    
         
            
 
@@ -93,18 +99,21 @@ export default function Signup() {
 
     return (
         <div className="page">
-            <h1>
-                <span className="todo">Todo</span>
-                <span className="ulette">ulette</span>
-            </h1>
+
+            <header class="navbar">
+                <h1>
+                    <span className="todo">Todo</span>
+                    <span className="ulette">ulette</span>
+                </h1>
+            </header>
+            
             <div className="divider"></div>
+            
             <h2>SIGN UP</h2>
-
-            {errors.backend && <p className="error" style={{fontSize: "18px"}}>{errors.backend}</p>}
-
-
+            
+            {errors.backend && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.backend}</p>}
+            
             <form className="signup-box" onSubmit={handleSubmit}>
-                <div className="form-group">
                     <label>CREATE USERNAME</label>
                     <input
                         type="text"
@@ -115,14 +124,10 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.username && <p className="error">{errors.username}</p>}
-
-                </div>
+                    {errors.username && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.username}</p>}
                 
-                <div className="form-group">
                     <label>ENTER EMAIL</label>
                     <input 
-
                         type="text"
                         maxLength={100}
                         name="email"
@@ -131,10 +136,8 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.email && <p className="error">{errors.email}</p>}
-                </div>
+                    {errors.email && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.email}</p>}
                 
-                <div className="form-group">
                     <label>ENTER PASSWORD</label>
                     <input 
                         type="password"
@@ -145,11 +148,9 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.password && <p className="error">{errors.password}</p>}
+                    {errors.password && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.password}</p>}
 
-                </div>
-
-                <div className="form-group">
+                
                     <label>CONFIRM PASSWORD</label>
                     <input 
                         type="password"
@@ -160,43 +161,18 @@ export default function Signup() {
                         onChange={handleChange}
                         required
                     />
-                    {errors.confirmpass && <p className="error">{errors.confirmpass}</p>}
+                    {errors.confirmpass && <p className="error" style={{color: "red", fontSize: "16px"}}>{errors.confirmpass}</p>}
 
-                </div>
-
-                <div className="signupbottom">
-                    <button type="submit" style={{
-                        background: "#166534",
-                        color: "white",
-                        border: "none",
-                        padding: "10px 20px",
-                        borderRadius: "999px",
-                        fontSize: "32px",
-                        fontWeight: "bold"
-                    }}>SIGN UP!</button>
-                </div>
-
-
+                
+                <div className="actions">
+                    <button type="submit" className="submit">SIGN UP</button>
+                    <button className="login" onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
+                        LOG IN</button> </div>
+                               
 
             </form> 
 
-            <div className="signupbottom">
-                    <p style= {{fontSize: "20px"}}>Already have an account?</p>
-            </div>
-            <div className="signupbottom">
-                    <button 
-                    style={{
-                        background: "#020472",
-                        color: "white",
-                        border: "none",
-                        padding: "10px 20px",
-                        borderRadius: "999px",
-                        fontSize: "20px",
-                        fontWeight: "bold"
-                    }} onClick={() => window.location.href = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/"}>
-                        LOG IN!
-                    </button>
-            </div>
+            
         </div>
         
     );

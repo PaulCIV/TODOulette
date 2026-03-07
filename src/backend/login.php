@@ -45,8 +45,6 @@ $token_hash = password_hash($token, PASSWORD_DEFAULT);
 $stmt2 = $conn->prepare("
   INSERT INTO auth_tokens (user_id, token_hash, expires_at)
   VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))
-    INSERT INTO auth_tokens (user_id, token_hash, expires_at)
-    VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 600 SECOND))
 ");
 $stmt2->bind_param("is", $user["id"], $token_hash);
 $stmt2->execute();
