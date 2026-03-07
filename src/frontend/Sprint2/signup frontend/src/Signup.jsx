@@ -85,10 +85,10 @@ export default function Signup() {
             if (data.error) {
                 setErrors({backend: data.error});
                 return;
-            }
+            }            
+            alert("Signup successful! You will now be taken to login.");
             window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/";
-    
-        
+
            
 
         } else {
@@ -171,7 +171,6 @@ export default function Signup() {
                                
 
             </form> 
-
             
         </div>
         
