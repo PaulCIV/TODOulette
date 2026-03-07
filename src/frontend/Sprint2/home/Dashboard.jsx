@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
-import wheel from "./assets/roulette wheel.png"
-import "./Dashboard.css"
+import React, { useState, useEffect, useCallback } from "react";
+import wheel from "./assets/roulette wheel.png";
+import "./Dashboard.css";
 
 export default function Dashboard({ users }) {
+
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -10,170 +11,129 @@ export default function Dashboard({ users }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [coins, setCoins] = useState(0);
   const [avatarPath, setAvatarPath] = useState("");
-
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const fetchUserInfo = async () => {
+    const fetchAllData = async () => {
       try {
-        const response = await fetch(
-          "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
-        );
 
-        const data = await response.json();
+        const [userRes, coinsRes, tasksRes] = await Promise.all([
+          fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/task_get.php")
+        ]);
 
-        if (!data.success) {
+        const userData = await userRes.json();
+        const coinData = await coinsRes.json();
+        const taskData = await tasksRes.json();
+
+        if (!userData.success) {
           window.location.href =
             "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
           return;
         }
 
-        setAvatarPath("/CSE442/2026-Spring/cse-442k/pfp_uploads/" + data.data.pfp_path);
-        setUser(data.data.username);
+        setUser(userData.data.username);
+        setAvatarPath(
+          "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
+        );
+
+        if (coinData.success) {
+          setCoins(coinData.coins);
+        }
+
+        if (taskData.tasks) {
+          setTasks(taskData.tasks);
+        }
 
       } catch (error) {
-        console.error("Error fetching user info:", error);
+        console.error("Dashboard load error:", error);
       }
-
-      
     };
 
-    fetchUserInfo();
+    fetchAllData();
   }, []);
 
-  useEffect(() => {
-    const fetchCoins = async () => {
-      try {
-        const response = await fetch(
-          "/CSE442/2026-Spring/cse-442k/backend/balance.php"
-        );
+  const handleKeyDown = useCallback(async (e) => {
 
-        const data = await response.json();
+    if (e.key !== "Enter" || newTask.trim() === "") return;
 
-        if (!data.success) {
-          throw new Error("Failed to fetch balance");
-        }
+    const trimmedTask = newTask.trim();
 
-        setCoins(data.coins);
+    const isDuplicate = tasks.some(
+      task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
+    );
 
-      } catch (error) {
-        console.error("Error fetching coins:", error);
-      }
-    };
-
-  fetchCoins();
-}, []);
-
-  useEffect(() => {
-    const fetchTasks = async () => {
-
-      try {
-        const response = await fetch(
-          "/CSE442/2026-Spring/cse-442k/backend/task_get.php"
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch tasks");
-        }
-
-        const data = await response.json();
-
-        setTasks(data.tasks);
-
-      } catch (error) {
-        console.error("Error fetching tasks:", error);
-      }
-    };
-
-    fetchTasks();
-  }, [users]);
-
-  const handleKeyDown = async (e) => {
-    if (e.key === "Enter" && newTask.trim() !== "") {
-      const trimmedTask = newTask.trim();
-
-      // 🔹 Check for duplicates (case-insensitive)
-      const isDuplicate = tasks.some(
-        task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
-      );
-
-      if (isDuplicate) {
-        console.warn("Duplicate task not allowed");
-        return; // Stop execution if duplicate found
-      }
-      
-      try {
-        const response = await fetch(
-          "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: new URLSearchParams({
-              title: newTask,
-              coin_reward: 100,
-            }),
-          }
-        );
-
-        const data = await response.json();
-
-        if (!data.success) {
-          throw new Error("Failed to create task");
-        }
-
-        const newTaskObject = {
-          id: data.task_id,
-          title: newTask,
-          coin_reward: 100,
-        };
-
-        setTasks(prev => [...prev, newTaskObject]);
-
-        setNewTask("");
-        setSelectedIndex(null);
-
-      } catch (error) {
-        console.error("Error adding task:", error);
-      }
-    }
-  };
-
-  const spinWheel = async () => {
-    if (tasks.length === 0) return;
-    if (spinning) return;
-
-    setSpinning(true);
-    setSelectedIndex(null);
+    if (isDuplicate) return;
 
     try {
+
       const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/task_spin.php",
+        "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
         {
-          method: "GET",
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            title: trimmedTask,
+            coin_reward: 100,
+          }),
         }
       );
 
       const data = await response.json();
 
-      if (!data.success) {
-        throw new Error("Spin failed");
-      }
+      if (!data.success) throw new Error("Failed to create task");
+
+      setTasks(prev => [
+        ...prev,
+        {
+          id: data.task_id,
+          title: trimmedTask,
+          coin_reward: 100
+        }
+      ]);
+
+      setNewTask("");
+      setSelectedIndex(null);
+
+    } catch (error) {
+      console.error("Error adding task:", error);
+    }
+
+  }, [newTask, tasks]);
+
+  const spinWheel = async () => {
+
+    if (tasks.length === 0 || spinning) return;
+
+    setSpinning(true);
+    setSelectedIndex(null);
+
+    try {
+
+      const response = await fetch(
+        "/CSE442/2026-Spring/cse-442k/backend/task_spin.php"
+      );
+
+      const data = await response.json();
+
+      if (!data.success) throw new Error("Spin failed");
 
       const chosenTask = data.task;
 
-      // Wait for wheel animation to finish
       setTimeout(() => {
+
         setSpinning(false);
 
-        // Find index of returned task in current task list
         const index = tasks.findIndex(
-          (task) => task.id === chosenTask.id
+          task => task.id === chosenTask.id
         );
 
         setSelectedIndex(index);
-      }, 2000); // must match CSS spin duration
+
+      }, 2000);
 
     } catch (error) {
       console.error("Spin error:", error);
@@ -182,9 +142,11 @@ export default function Dashboard({ users }) {
   };
 
   const removeTask = async (indexToRemove) => {
+
     const taskToDelete = tasks[indexToRemove];
 
     try {
+
       const response = await fetch(
         "/CSE442/2026-Spring/cse-442k/backend/task_delete.php",
         {
@@ -200,19 +162,15 @@ export default function Dashboard({ users }) {
 
       const data = await response.json();
 
-      if (!data.success) {
-        throw new Error("Delete failed");
-      }
+      if (!data.success) throw new Error("Delete failed");
 
-      // Only remove from UI if backend confirms success
-      setTasks(tasks.filter((_, i) => i !== indexToRemove));
+      setTasks(prev => prev.filter((_, i) => i !== indexToRemove));
 
-      // Fix selected index if needed
-      if (selectedIndex === indexToRemove) {
-        setSelectedIndex(null);
-      } else if (selectedIndex > indexToRemove) {
-        setSelectedIndex(selectedIndex - 1);
-      }
+      setSelectedIndex(prev => {
+        if (prev === indexToRemove) return null;
+        if (prev > indexToRemove) return prev - 1;
+        return prev;
+      });
 
     } catch (error) {
       console.error("Delete error:", error);
@@ -220,9 +178,12 @@ export default function Dashboard({ users }) {
   };
 
   if (!user) return null;
+
   return (
     <div className="landing">
+
       <header className="navbar">
+
         <div className="profile">
           <div
             className="avatar"
@@ -232,8 +193,9 @@ export default function Dashboard({ users }) {
               backgroundPosition: "center"
             }}
           ></div>
+
           <div className="userblock">
-            <div className="username">{user?.username}</div>
+            <div className="username">{user}</div>
             <div className="coins">
               <span className="coindot"></span>
               {coins}
@@ -246,34 +208,32 @@ export default function Dashboard({ users }) {
           <span className="part2">ulette</span>
         </h1>
 
-        {/* Desktop Nav Buttons */}
         <div className="nav-buttons">
-          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-          <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
+          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
+          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
+          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
         </div>
 
-        {/* Mobile Nav Hamburger */}
         <div className="mobile-menu">
           <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
             ☰
           </button>
 
           <div className={`dropdown ${menuOpen ? "open" : ""}`}>
-            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-            <button onClick={() => window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
+            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
+            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
+            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
           </div>
         </div>
+
       </header>
 
       <div className="divider"></div>
-      
+
       <h2 className="tasks-title">TASKS TO DO</h2>
 
-      {/* Dashboard */}
       <div className="dashboard">
-        {/* Roulette */}
+
         <div className="roulette">
           <img
             src={wheel}
@@ -285,8 +245,8 @@ export default function Dashboard({ users }) {
           </button>
         </div>
 
-        {/* Tasks */}
         <div className="tasks">
+
           {tasks.map((task, index) => (
             <button
               key={task.id}
@@ -297,15 +257,16 @@ export default function Dashboard({ users }) {
             </button>
           ))}
 
-        <input
-          type="text"
-          className="task add"
-          placeholder="+ Add new task"
-          value={newTask}
-          onChange={(e) => setNewTask(e.target.value)}
-          onKeyDown={handleKeyDown}
-          maxLength={50}
-        />
+          <input
+            type="text"
+            className="task add"
+            placeholder="+ Add new task"
+            value={newTask}
+            onChange={(e) => setNewTask(e.target.value)}
+            onKeyDown={handleKeyDown}
+            maxLength={50}
+          />
+
         </div>
       </div>
     </div>
