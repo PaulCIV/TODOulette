@@ -78,7 +78,7 @@ export default function Friends() {
 
         console.log("Searching for:", searchQuery);
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_search.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
                 body: new URLSearchParams({ username: searchQuery })
             });
@@ -151,7 +151,7 @@ export default function Friends() {
                         required
                     />
                     <button type="submit" className="submit" style={{ width: "auto", height:"48px", padding: "0 20px" }}>
-                        ADD
+                        SEND REQUEST
                     </button>
                 </form>
                 {statusMessage && (
