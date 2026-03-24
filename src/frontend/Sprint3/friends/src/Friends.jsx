@@ -22,6 +22,11 @@ export default function Friends() {
 
         const data = await response.json();
 
+        if (!response.ok || !data.success) {
+            window.location.href =
+            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+            return;
+        }
         const userData = {
             username: data.data.username,
         };
@@ -65,7 +70,7 @@ export default function Friends() {
     };
 
     fetchData();
-    }, [user]);
+    }, []);
 
     const handleSearch = async (e) => {
         e.preventDefault();
