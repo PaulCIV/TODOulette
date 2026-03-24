@@ -2,34 +2,122 @@ import React, { useState, useEffect } from "react";
 //import assets here
 
 export default function Friends() {
+    const [user, setUser] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [friendRequests, setFriendRequests] = useState([]);
     const [friendsList, setFriendsList] = useState([]);
     const [statusMessage, setStatusMessage] = useState("");
+    const [isError, setIsError] = useState(false);
 
-    // Placeholder for fetching data on load
     useEffect(() => {
-        // fetchFriends();
-        // fetchRequests();
-        setFriendRequests([{ id: 1, username: "idk" }, { id: 2, username: "idksdfsf" }]);
-        setFriendsList([{ id: 3, username: "paul123" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }, { id: 4, username: "Test1" }]);
+        document.title = "Friends";
     }, []);
+
+    useEffect(() => {
+        const fetchUser = async () => {
+        try {
+        const response = await fetch(
+            "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
+        );
+
+        const data = await response.json();
+
+        const userData = {
+            username: data.data.username,
+        };
+
+        setUser(userData);
+    } catch (err) {
+      console.error("Failed to fetch user info");
+    }
+  };
+  fetchUser();
+
+  
+}, []);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+            // Adjust this path to match your directory structure
+                const response = await fetch(`/CSE442/2026-Spring/cse-442k/backend/friends_list.php`);
+            
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const data = await response.json();
+
+                // Assuming your PHP returns an object like: 
+                // { friends: [...], requests: [...] }
+                if (data.friends) {
+                    setFriendsList(data.friends);
+                }
+                if (data.requests) {
+                    setFriendRequests(data.requests);
+                }
+
+        } catch (error) {
+            console.error("Error fetching friends data:", error);
+            // Optional: Set a backend error state to show the user
+            // setErrors({ backend: "Could not load friends list." });
+        }
+    };
+
+    fetchData();
+    }, [user]);
 
     const handleSearch = async (e) => {
         e.preventDefault();
         if (!searchQuery.trim()) return;
 
         console.log("Searching for:", searchQuery);
-        // Placeholder for API Call: POST /search-and-request
-        // const response = await fetch("/api/friend-request", { ... });
-        
-        setStatusMessage(`Friend request sent to ${searchQuery}!`);
-        setSearchQuery("");
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_search.php", {
+                method: "POST",
+                body: new URLSearchParams({ username: searchQuery })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                setIsError(false);
+                // 5. Set message and clear
+                setStatusMessage(`Friend request sent to ${searchQuery}!`);
+                setSearchQuery("");
+            }
+            else {
+                setIsError(true);
+                setStatusMessage(data.error);
+                setSearchQuery("");
+            }
+        } catch (error) {
+            setIsError(true);
+            setStatusMessage("sdgksdj");
+            setSearchQuery("");
+        }
     };
 
     const handleAcceptRequest = async (requestId) => {
-        console.log("Accepted request:", requestId);
-        // Logic to move from friendRequests to friendsList after backend success
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_accept.php", {
+                method: "POST",
+                body: new URLSearchParams({ id: requestId })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // 2. Find the user being moved
+                const acceptedUser = friendRequests.find(req => req.id === requestId);
+
+                // 3. Remove from requests
+                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+
+                // 4. Add to friends list (adding a default status)
+                setFriendsList(prev => [...prev, { ...acceptedUser}]);
+            }
+        } catch (error) {
+            console.error("Failed to accept friend:", error);
+        }
     };
 
     return (
@@ -47,11 +135,12 @@ export default function Friends() {
             <h2>FRIENDS</h2>
 
             <div className="signup-box"> 
-                <label>SEARCH FOR FRIENDS</label>
+                <label>SEND FRIEND REQUEST TO USER</label>
                 <form onSubmit={handleSearch} style={{ display: "flex", gap: "10px" }}>
                     <input
                         type="text"
                         placeholder="Enter username..."
+                        maxLength={30}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         required
@@ -60,9 +149,18 @@ export default function Friends() {
                         ADD
                     </button>
                 </form>
-                {statusMessage && <p style={{ color: "green", fontSize: "14px" }}>{statusMessage}</p>}
-
+                {statusMessage && (
+                    <p style={{ 
+                        color: isError ? "#ff4d4d" : "#4CAF50", 
+                        fontSize: "14px", 
+                        marginTop: "2px",
+                        fontWeight: "bold" 
+                    }}>
+                        {statusMessage}
+                    </p>
+                )}
             <section className="requests-section">
+                {friendRequests.length > 0 && (<>
                 <h3>PENDING REQUESTS</h3>
                 <div className="scroll-container">
                     {friendRequests.length > 0 ? (
@@ -80,6 +178,8 @@ export default function Friends() {
                         <p className="empty-msg">No new requests</p>
                     )}
                 </div>
+                </>
+                )}
             </section>
 
             {/* FRIENDS LIST */}
