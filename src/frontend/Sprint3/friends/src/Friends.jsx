@@ -1,0 +1,206 @@
+import React, { useState, useEffect } from "react";
+//import assets here
+
+export default function Friends() {
+    const [user, setUser] = useState(null);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [friendRequests, setFriendRequests] = useState([]);
+    const [friendsList, setFriendsList] = useState([]);
+    const [statusMessage, setStatusMessage] = useState("");
+    const [isError, setIsError] = useState(false);
+
+    useEffect(() => {
+        document.title = "Friends";
+    }, []);
+
+    useEffect(() => {
+        const fetchUser = async () => {
+        try {
+        const response = await fetch(
+            "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            window.location.href =
+            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+            return;
+        }
+        const userData = {
+            username: data.data.username,
+        };
+
+        setUser(userData);
+    } catch (err) {
+      console.error("Failed to fetch user info");
+    }
+  };
+  fetchUser();
+
+  
+}, []);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+            // Adjust this path to match your directory structure
+                const response = await fetch(`/CSE442/2026-Spring/cse-442k/backend/friends_list.php`);
+            
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const data = await response.json();
+
+                // Assuming your PHP returns an object like: 
+                // { friends: [...], requests: [...] }
+                if (data.friends) {
+                    setFriendsList(data.friends);
+                }
+                if (data.requests) {
+                    setFriendRequests(data.requests);
+                }
+
+        } catch (error) {
+            console.error("Error fetching friends data:", error);
+            // Optional: Set a backend error state to show the user
+            // setErrors({ backend: "Could not load friends list." });
+        }
+    };
+
+    fetchData();
+    }, []);
+
+    const handleSearch = async (e) => {
+        e.preventDefault();
+        if (!searchQuery.trim()) return;
+
+        console.log("Searching for:", searchQuery);
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
+                method: "POST",
+                body: new URLSearchParams({ username: searchQuery })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                setIsError(false);
+                // 5. Set message and clear
+                setStatusMessage(`Friend request sent to ${searchQuery}!`);
+                setSearchQuery("");
+            }
+            else {
+                setIsError(true);
+                setStatusMessage(data.error);
+                setSearchQuery("");
+            }
+        } catch (error) {
+            setIsError(true);
+            setStatusMessage("sdgksdj");
+            setSearchQuery("");
+        }
+    };
+
+    const handleAcceptRequest = async (requestId) => {
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_accept.php", {
+                method: "POST",
+                body: new URLSearchParams({ id: requestId })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // 2. Find the user being moved
+                const acceptedUser = friendRequests.find(req => req.id === requestId);
+
+                // 3. Remove from requests
+                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+
+                // 4. Add to friends list (adding a default status)
+                setFriendsList(prev => [...prev, { ...acceptedUser}]);
+            }
+        } catch (error) {
+            console.error("Failed to accept friend:", error);
+        }
+    };
+
+    return (
+        <div className="page">
+
+            <header class="navbar">
+                <h1>
+                    <span className="todo">Todo</span>
+                    <span className="ulette">ulette</span>
+                </h1>
+            </header>
+            
+            <div className="divider"></div>
+            
+            <h2>FRIENDS</h2>
+
+            <div className="signup-box"> 
+                <label>SEND FRIEND REQUEST TO USER</label>
+                <form onSubmit={handleSearch} style={{ display: "flex", gap: "10px" }}>
+                    <input
+                        type="text"
+                        placeholder="Enter username..."
+                        maxLength={30}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        required
+                    />
+                    <button type="submit" className="submit" style={{ width: "auto", height:"48px", padding: "0 20px" }}>
+                        SEND REQUEST
+                    </button>
+                </form>
+                {statusMessage && (
+                    <p style={{ 
+                        color: isError ? "#ff4d4d" : "#4CAF50", 
+                        fontSize: "14px", 
+                        marginTop: "2px",
+                        fontWeight: "bold" 
+                    }}>
+                        {statusMessage}
+                    </p>
+                )}
+            <section className="requests-section">
+                {friendRequests.length > 0 && (<>
+                <h3>PENDING REQUESTS</h3>
+                <div className="scroll-container">
+                    {friendRequests.length > 0 ? (
+                        friendRequests.map((req) => (
+                            <div key={req.id} className="list-item">
+                                <span>{req.username}</span>
+                                <span>
+                                <button className="submit" onClick={() => handleAcceptRequest(req.id)}>ACCEPT</button>
+                                <button className="submit2" /*todo:reject*/>REJECT</button>
+                                </span>
+                            </div>
+
+                        ))
+                    ) : (
+                        <p className="empty-msg">No new requests</p>
+                    )}
+                </div>
+                </>
+                )}
+            </section>
+
+            {/* FRIENDS LIST */}
+            <section className="friends-section">
+                <h3 style={{ fontSize: "27px" }} >YOUR FRIENDS</h3>
+                <div className="scroll-container scrollable" style={{ maxHeight: "400px", overflowY: "auto" }}>
+                    {friendsList.map((friend) => (
+                        <div key={friend.id} className="list-item" style={{ padding: "20px" }}>
+                            <span>{friend.username}</span>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            </div>
+        </div>            
+        
+    );
+}
