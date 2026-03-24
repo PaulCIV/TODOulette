@@ -19,25 +19,40 @@ $user_id = require_auth($conn);
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $request_id = trim($_POST["request_id"] ?? "");
+    $type = trim($_POST["type"] ?? "");
 
-    $stmt = $conn->prepare("UPDATE friend_requests SET status = 'accepted' WHERE request_id = ?");
-    $stmt->bind_param("s", $request_id);
-    $stmt->execute();
-    if ($stmt->affected_rows === 0) {
-        json_out(["error" => "Request ID not found or already accepted"], 400);
+    if ($type == "accept") {
+        $stmt = $conn->prepare("UPDATE friend_requests SET status = 'accepted' WHERE request_id = ? AND status = 'pending'");
+        $stmt->bind_param("s", $request_id);
+        $stmt->execute();
+        if ($stmt->affected_rows === 0) {
+            json_out(["error" => "Request ID not found or already accepted"], 400);
+        }
+
+        $stmt = $conn->prepare("INSERT INTO friends (user1_id, user2_id) VALUES (?, ?)");
+        $stmt->bind_param("ss", $user_id, $receiver_id);
+        $stmt->execute();
+
+        json_out((
+            [
+            "success" => true,
+            "message" => "Friend request accepted successfully"
+            ]
+        ));
+    } else if ($type == "reject") {
+        $stmt = $conn->prepare("UPDATE friend_requests SET status = 'rejected' WHERE request_id = ? AND status = 'pending'");
+        $stmt->bind_param("s", $request_id);
+        $stmt->execute();
+        if ($stmt->affected_rows === 0) {
+            json_out(["error" => "Request ID not found or already processed"], 400);
+        }
+
+        json_out((
+            [
+            "success" => true,
+            "message" => "Friend request rejected successfully"
+            ]
+        ));
     }
-
-    $stmt = $conn->prepare("INSERT INTO friends (user1_id, user2_id) VALUES (?, ?)");
-    $stmt->bind_param("ss", $user_id, $receiver_id);
-    $stmt->execute();
-
-    json_out((
-        [
-        "success" => true,
-        "message" => "Friend request accepted successfully"
-        ]
-    ));
-
-} else {
-    json_out(["error" => "Method not allowed"], 405);
 }
+json_out(["error" => "Method not allowed"], 405);
