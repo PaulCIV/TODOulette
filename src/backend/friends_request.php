@@ -10,13 +10,13 @@ function json_out($arr, $code = 200) {
   exit;
 }
 
-if (!isset($_POST["username"])) {
-    json_out(["error" => "Missing required fields"], 400);
-}
 $user_id = require_auth($conn);
 
 #POST
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    if (!isset($_POST["username"])) {
+        json_out(["error" => "Missing required fields"], 400);
+    }
 
     $request_id = trim($_POST["request_id"] ?? "");
     $type = trim($_POST["type"] ?? "");
@@ -53,6 +53,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "message" => "Friend request rejected successfully"
             ]
         ));
+    }   
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "GET") {
+    $stmt = $conn->prepare("SELECT from friend_requests WHERE to_user_id = ? AND status = 'pending'");
+    $stmt->bind_param("s", $user_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $requests = [];
+    while ($row = $result->fetch_assoc()) {
+        $requests[] = [
+            "request_id" => $row["request_id"],
+            "sender_id" => $row["sender_id"],
+        ];
     }
+
+
 }
 json_out(["error" => "Method not allowed"], 405);
