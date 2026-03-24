@@ -1,5 +1,8 @@
 <?php
 header("Content-Type: application/json");
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 include(__DIR__ . "/cors.php");
 include(__DIR__ . "/connection.php");
 include(__DIR__ . "/auth.php");
@@ -9,12 +12,13 @@ function json_out($arr, $code = 200) {
   echo json_encode($arr);
   exit;
 }
+#pending = 0; accepted = 1; rejected = 2
 
 $user_id = require_auth($conn);
 
 #POST
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    if (!isset($_POST["username"])) {
+    if (!isset($_POST["type"]) || !isset($_POST["request_id"])) {
         json_out(["error" => "Missing required fields"], 400);
     }
 
@@ -22,7 +26,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $type = trim($_POST["type"] ?? "");
 
     if ($type == "accept") {
-        $stmt = $conn->prepare("UPDATE friend_requests SET status = 'accepted' WHERE request_id = ? AND status = 'pending'");
+        $stmt = $conn->prepare("SELECT from_user_id, to_user_id FROM friend_requests WHERE request_id = ?");
+        $stmt->bind_param("s", $request_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $receiver_id = ($row["from_user_id"] == $user_id) ? $row["to_user_id"] : $row["from_user_id"];
+        $stmt = $conn->prepare("UPDATE friend_requests SET status = '1' WHERE request_id = ? AND status = '0'");
         $stmt->bind_param("s", $request_id);
         $stmt->execute();
         if ($stmt->affected_rows === 0) {
@@ -40,7 +49,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             ]
         ));
     } else if ($type == "reject") {
-        $stmt = $conn->prepare("UPDATE friend_requests SET status = 'rejected' WHERE request_id = ? AND status = 'pending'");
+        $stmt = $conn->prepare("UPDATE friend_requests SET status = '2' WHERE request_id = ? AND status = '0'");
         $stmt->bind_param("s", $request_id);
         $stmt->execute();
         if ($stmt->affected_rows === 0) {
@@ -57,7 +66,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "GET") {
-    $stmt = $conn->prepare("SELECT from friend_requests WHERE to_user_id = ? AND status = 'pending'");
+    $stmt = $conn->prepare("SELECT * from friend_requests WHERE to_user_id = ? AND status = '0'");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -68,6 +77,7 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
             "sender_id" => $row["sender_id"],
         ];
     }
+    json_out(["requests" => $requests]);
 
 
 }
