@@ -26,11 +26,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $type = trim($_POST["type"] ?? "");
 
     if ($type == "accept") {
-        $stmt = $conn->prepare("SELECT from_user_id, to_user_id FROM friend_requests WHERE request_id = ?");
+        $stmt = $conn->prepare("SELECT sender_id, to_user_id FROM friend_requests WHERE request_id = ?");
         $stmt->bind_param("s", $request_id);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
-        $receiver_id = ($row["from_user_id"] == $user_id) ? $row["to_user_id"] : $row["from_user_id"];
+        $receiver_id = ($row["sender_id"] == $user_id) ? $row["to_user_id"] : $row["sender_id"];
         $stmt = $conn->prepare("UPDATE friend_requests SET status = '1' WHERE request_id = ? AND status = '0'");
         $stmt->bind_param("s", $request_id);
         $stmt->execute();
@@ -38,7 +38,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             json_out(["error" => "Request ID not found or already accepted"], 400);
         }
 
-        $stmt = $conn->prepare("INSERT INTO friends (user1_id, user2_id) VALUES (?, ?)");
+        $stmt = $conn->prepare("INSERT INTO friends (user_id, friend_id) VALUES (?, ?)");
         $stmt->bind_param("ss", $user_id, $receiver_id);
         $stmt->execute();
 
