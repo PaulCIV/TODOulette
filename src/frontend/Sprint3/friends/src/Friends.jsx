@@ -100,6 +100,8 @@ export default function Friends() {
     const handleSearch = async (e) => {
         e.preventDefault();
         if (!searchQuery.trim()) return;
+        if (isLoading) return;
+        setIsLoading(true);
 
         console.log("Searching for:", searchQuery);
         try {
@@ -124,6 +126,9 @@ export default function Friends() {
             setIsError(true);
             setStatusMessage("sdgksdj");
             setSearchQuery("");
+        }
+        finally {
+            setIsLoading(false);
         }
     };
 
@@ -205,7 +210,10 @@ export default function Friends() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         required
                     />
-                    <button type="submit" className="submit" style={{ width: "auto", height:"48px", padding: "0 20px" }}>
+                    <button type="submit" className="submit" 
+                        style={{ width: "auto", height:"48px", padding: "0 20px", opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                        disabled={isLoading} // Prevents clicking
+                    >
                         SEND REQUEST
                     </button>
                 </form>
