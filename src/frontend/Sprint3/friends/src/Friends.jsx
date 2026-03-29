@@ -125,9 +125,9 @@ export default function Friends() {
 
     const handleAcceptRequest = async (requestId) => {
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_accept.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId })
+                body: new URLSearchParams({ id: requestId, type: "accept"})
             });
             const data = await response.json();
 
