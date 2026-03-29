@@ -4,6 +4,7 @@ import "./Dashboard.css";
 
 export default function Dashboard({ users }) {
 
+  const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -13,6 +14,7 @@ export default function Dashboard({ users }) {
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
 
+  //FETCH ALL USER DATA ON LOAD (USERNAME, PFP, COINS, TASKS)
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -48,12 +50,15 @@ export default function Dashboard({ users }) {
 
       } catch (error) {
         console.error("Dashboard load error:", error);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchAllData();
   }, []);
 
+  //ADD NEW TASK ON ENTER KEY
   const handleKeyDown = useCallback(async (e) => {
 
     if (e.key !== "Enter" || newTask.trim() === "") return;
@@ -104,6 +109,7 @@ export default function Dashboard({ users }) {
 
   }, [newTask, tasks]);
 
+  //SPIN THE WHEEL TO RANDOMLY SELECT A TASK
   const spinWheel = async () => {
 
     if (tasks.length === 0 || spinning) return;
@@ -141,6 +147,7 @@ export default function Dashboard({ users }) {
     }
   };
 
+  //REMOVE A TASK WHEN CLICKED
   const removeTask = async (indexToRemove) => {
 
     const taskToDelete = tasks[indexToRemove];
@@ -177,7 +184,7 @@ export default function Dashboard({ users }) {
     }
   };
 
-  if (!user) return null;
+  // if (!user) return null;
 
   return (
     <div className="landing">
@@ -229,9 +236,12 @@ export default function Dashboard({ users }) {
       </header>
 
       <div className="divider"></div>
-
+      
       <h2 className="tasks-title">TASKS TO DO</h2>
-
+      //LOADING BEGIN
+      {loading ? (
+        <div><p>Loading...</p></div>
+      ) : (
       <div className="dashboard">
 
         <div className="roulette">
@@ -269,6 +279,8 @@ export default function Dashboard({ users }) {
 
         </div>
       </div>
+      )}
+      //LOADING END
     </div>
   );
 }
