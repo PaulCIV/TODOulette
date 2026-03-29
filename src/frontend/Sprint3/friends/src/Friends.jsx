@@ -45,7 +45,8 @@ export default function Friends() {
 
     const handleRemoveFriend = async () => {
         if (!userToDelete) return;
-
+        if (isLoading) return;
+        setIsLoading(true);
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_remove.php", {
                 method: "POST",
@@ -60,6 +61,9 @@ export default function Friends() {
             }
         } catch (err) {
             console.error("Failed to remove friend", err);
+        }
+        finally {
+            setIsLoading(false);
         }
     };
     useEffect(() => {
@@ -96,10 +100,12 @@ export default function Friends() {
     const handleSearch = async (e) => {
         e.preventDefault();
         if (!searchQuery.trim()) return;
+        if (isLoading) return;
+        setIsLoading(true);
 
         console.log("Searching for:", searchQuery);
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_add.php", {
                 method: "POST",
                 body: new URLSearchParams({ username: searchQuery })
             });
@@ -120,6 +126,9 @@ export default function Friends() {
             setIsError(true);
             setStatusMessage("sdgksdj");
             setSearchQuery("");
+        }
+        finally {
+            setIsLoading(false);
         }
     };
 
@@ -151,6 +160,31 @@ export default function Friends() {
         }
     };
 
+    const handleRejectRequest = async (requestId) => {
+        if (isLoading) return;
+        setIsLoading(true);
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
+                method: "POST",
+                body: new URLSearchParams({ id: requestId, type: "reject"})
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // 2. Find the user being moved
+                const acceptedUser = friendRequests.find(req => req.id === requestId);
+
+                // 3. Remove from requests
+                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+            }
+        } catch (error) {
+            console.error("Failed to reject friend:", error);
+        }
+        finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <div className="page">
 
@@ -176,7 +210,10 @@ export default function Friends() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         required
                     />
-                    <button type="submit" className="submit" style={{ width: "auto", height:"48px", padding: "0 20px" }}>
+                    <button type="submit" className="submit" 
+                        style={{ width: "auto", height:"48px", padding: "0 20px", opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                        disabled={isLoading} // Prevents clicking
+                    >
                         SEND REQUEST
                     </button>
                 </form>
@@ -203,7 +240,11 @@ export default function Friends() {
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >ACCEPT</button>
-                                <button className="submit2" /*todo:reject*/>REJECT</button>
+
+                                <button className="submit2" onClick={() => handleRejectRequest(req.id)}
+                                disabled={isLoading} // Prevents clicking
+                                style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                                >REJECT</button>
                                 </span>
                             </div>
 
@@ -226,6 +267,8 @@ export default function Friends() {
 
                             <button 
                             className="remove-x" 
+                            disabled={isLoading} // Prevents clicking
+                            style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                             onClick={() => setUserToDelete(friend)}>
                             &times;
                         </button>
