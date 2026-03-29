@@ -8,9 +8,9 @@ export default function Friends() {
     const [friendsList, setFriendsList] = useState([]);
     const [statusMessage, setStatusMessage] = useState("");
     const [isError, setIsError] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
-
     useEffect(() => {
         document.title = "Friends";
     }, []);
@@ -124,10 +124,12 @@ export default function Friends() {
     };
 
     const handleAcceptRequest = async (requestId) => {
+        if (isLoading) return;
+        setIsLoading(true);
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_accept.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId })
+                body: new URLSearchParams({ id: requestId, type: "accept"})
             });
             const data = await response.json();
 
@@ -143,6 +145,9 @@ export default function Friends() {
             }
         } catch (error) {
             console.error("Failed to accept friend:", error);
+        }
+        finally {
+            setIsLoading(false);
         }
     };
 
@@ -194,7 +199,10 @@ export default function Friends() {
                             <div key={req.id} className="list-item">
                                 <span>{req.username}</span>
                                 <span>
-                                <button className="submit" onClick={() => handleAcceptRequest(req.id)}>ACCEPT</button>
+                                <button className="submit" onClick={() => handleAcceptRequest(req.id)}
+                                disabled={isLoading} // Prevents clicking
+                                style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                                >ACCEPT</button>
                                 <button className="submit2" /*todo:reject*/>REJECT</button>
                                 </span>
                             </div>
