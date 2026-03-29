@@ -13,6 +13,8 @@ export default function Dashboard({ users }) {
   const [coins, setCoins] = useState(0);
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
+  const [isWeekly, setIsWeekly] = useState(false);
+  const [duplicateWarning, setDuplicateWarning] = useState(false);
 
   //FETCH ALL USER DATA ON LOAD (USERNAME, PFP, COINS, TASKS)
   useEffect(() => {
@@ -58,6 +60,39 @@ export default function Dashboard({ users }) {
     fetchAllData();
   }, []);
 
+  //SWITCH BETWEEN DAILY AND WEEKLY LISTS
+  const switchList = async () => {
+    if (isWeekly) {
+      // Switch back to daily
+      try {
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/task_get.php"
+        );
+        const data = await response.json();
+        setTasks(data.tasks || []);
+        setIsWeekly(false);
+        setSelectedIndex(null);
+        setDuplicateWarning(false);
+      } catch (error) {
+        console.error("Error switching to daily list:", error);
+      }
+    } else {
+      // Switch to weekly
+      try {
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/get_weekly_list.php"
+        );
+        const data = await response.json();
+        setTasks(data.tasks || []);
+        setIsWeekly(true);
+        setSelectedIndex(null);
+        setDuplicateWarning(false);
+      } catch (error) {
+        console.error("Error switching to weekly list:", error);
+      }
+    }
+  };
+
   //ADD NEW TASK ON ENTER KEY
   const handleKeyDown = useCallback(async (e) => {
 
@@ -69,36 +104,70 @@ export default function Dashboard({ users }) {
       task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
     );
 
-    if (isDuplicate) return;
+    if (isDuplicate) {
+      setDuplicateWarning(true);
+      return;
+    }
+
+    setDuplicateWarning(false);
 
     try {
+      if (isWeekly) {
+        // Add to weekly list
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/add_weekly_task.php",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+              title: trimmedTask,
+            }),
+          }
+        );
 
-      const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({
+        const data = await response.json();
+
+        if (!data.success) throw new Error("Failed to create weekly task");
+
+        setTasks(prev => [
+          ...prev,
+          {
+            id: data.task_id,
             title: trimmedTask,
-            coin_reward: 100,
-          }),
-        }
-      );
+          }
+        ]);
 
-      const data = await response.json();
+      } else {
+        // Add to daily list
+        const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+              title: trimmedTask,
+              coin_reward: 100,
+            }),
+          }
+        );
 
-      if (!data.success) throw new Error("Failed to create task");
+        const data = await response.json();
 
-      setTasks(prev => [
-        ...prev,
-        {
-          id: data.task_id,
-          title: trimmedTask,
-          coin_reward: 100
-        }
-      ]);
+        if (!data.success) throw new Error("Failed to create task");
+
+        setTasks(prev => [
+          ...prev,
+          {
+            id: data.task_id,
+            title: trimmedTask,
+            coin_reward: 100
+          }
+        ]);
+      }
 
       setNewTask("");
       setSelectedIndex(null);
@@ -107,7 +176,12 @@ export default function Dashboard({ users }) {
       console.error("Error adding task:", error);
     }
 
-  }, [newTask, tasks]);
+  }, [newTask, tasks, isWeekly]);
+
+  //HANDLE ADD BUTTON CLICK (same as pressing Enter)
+  const handleAddClick = () => {
+    handleKeyDown({ key: "Enter" });
+  };
 
   //SPIN THE WHEEL TO RANDOMLY SELECT A TASK
   const spinWheel = async () => {
@@ -118,11 +192,11 @@ export default function Dashboard({ users }) {
     setSelectedIndex(null);
 
     try {
+      const endpoint = isWeekly
+        ? "/CSE442/2026-Spring/cse-442k/backend/spin_weekly_task.php"
+        : "/CSE442/2026-Spring/cse-442k/backend/task_spin.php";
 
-      const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/task_spin.php"
-      );
-
+      const response = await fetch(endpoint);
       const data = await response.json();
 
       if (!data.success) throw new Error("Spin failed");
@@ -184,8 +258,6 @@ export default function Dashboard({ users }) {
     }
   };
 
-  // if (!user) return null;
-
   return (
     <div className="landing">
 
@@ -236,9 +308,13 @@ export default function Dashboard({ users }) {
       </header>
 
       <div className="divider"></div>
-      
-      <h2 className="tasks-title">TASKS TO DO</h2>
-      //LOADING BEGIN
+
+      <div className="tasks-header">
+        <h2 className="tasks-title">
+          {isWeekly ? "WEEKLY TO-DO LIST" : "DAILY TO-DO"}
+        </h2>
+      </div>
+
       {loading ? (
         <div><p>Loading...</p></div>
       ) : (
@@ -250,8 +326,13 @@ export default function Dashboard({ users }) {
             alt="Wheel"
             className={`wheel-image ${spinning ? "spinning" : ""}`}
           />
-          <button className="spin" onClick={spinWheel}>
-            Spin!
+          <button
+            className={`spin ${tasks.length === 0 ? "disabled" : ""}`}
+            onClick={spinWheel}
+            disabled={tasks.length === 0}
+            style={tasks.length === 0 ? { backgroundColor: "grey", cursor: "not-allowed" } : {}}
+          >
+            SPIN!
           </button>
         </div>
 
@@ -267,20 +348,36 @@ export default function Dashboard({ users }) {
             </button>
           ))}
 
+          {duplicateWarning && (
+            <p className="duplicate-warning" style={{ color: "red", margin: "4px 0" }}>
+              Duplicate tasks are not allowed.
+            </p>
+          )}
+
           <input
             type="text"
             className="task add"
             placeholder="+ Add new task"
             value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
+            onChange={(e) => {
+              setNewTask(e.target.value);
+              setDuplicateWarning(false);
+            }}
             onKeyDown={handleKeyDown}
             maxLength={50}
           />
 
+          <button className="add-task-btn" onClick={handleAddClick}>
+            +Add new task
+          </button>
+
+          <button className="switch-list-btn" onClick={switchList}>
+            SWITCH LISTS
+          </button>
+
         </div>
       </div>
       )}
-      //LOADING END
     </div>
   );
 }
