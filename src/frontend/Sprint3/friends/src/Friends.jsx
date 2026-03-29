@@ -45,7 +45,8 @@ export default function Friends() {
 
     const handleRemoveFriend = async () => {
         if (!userToDelete) return;
-
+        if (isLoading) return;
+        setIsLoading(true);
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_remove.php", {
                 method: "POST",
@@ -60,6 +61,9 @@ export default function Friends() {
             }
         } catch (err) {
             console.error("Failed to remove friend", err);
+        }
+        finally {
+            setIsLoading(false);
         }
     };
     useEffect(() => {
@@ -151,6 +155,31 @@ export default function Friends() {
         }
     };
 
+    const handleRejectRequest = async (requestId) => {
+        if (isLoading) return;
+        setIsLoading(true);
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
+                method: "POST",
+                body: new URLSearchParams({ id: requestId, type: "reject"})
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // 2. Find the user being moved
+                const acceptedUser = friendRequests.find(req => req.id === requestId);
+
+                // 3. Remove from requests
+                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+            }
+        } catch (error) {
+            console.error("Failed to reject friend:", error);
+        }
+        finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <div className="page">
 
@@ -203,7 +232,11 @@ export default function Friends() {
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >ACCEPT</button>
-                                <button className="submit2" /*todo:reject*/>REJECT</button>
+
+                                <button className="submit2" onClick={() => handleRejectRequest(req.id)}
+                                disabled={isLoading} // Prevents clicking
+                                style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                                >REJECT</button>
                                 </span>
                             </div>
 
@@ -226,6 +259,8 @@ export default function Friends() {
 
                             <button 
                             className="remove-x" 
+                            disabled={isLoading} // Prevents clicking
+                            style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                             onClick={() => setUserToDelete(friend)}>
                             &times;
                         </button>
