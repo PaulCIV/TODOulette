@@ -60,6 +60,8 @@ export default function Dashboard({ users }) {
     fetchAllData();
   }, []);
 
+
+
   //SWITCH BETWEEN DAILY AND WEEKLY LISTS
   const switchList = async () => {
     if (isWeekly) {
@@ -79,14 +81,20 @@ export default function Dashboard({ users }) {
     } else {
       // Switch to weekly
       try {
-          const response = await fetch(
+        const response = await fetch(
           "/CSE442/2026-Spring/cse-442k/backend/get_weekly_list.php",
           {
             method: "GET"
           }
         );
         const data = await response.json();
-        setTasks(data.tasks || []);
+        // Normalize task shape so every task has a `title` field
+        const normalized = (data.tasks || []).map((t, i) => ({
+          id: i,
+          title: t
+        }));
+        setTasks(normalized);
+        setTasks(normalized);
         setIsWeekly(true);
         setSelectedIndex(null);
         setDuplicateWarning(false);
@@ -96,15 +104,15 @@ export default function Dashboard({ users }) {
     }
   };
 
-  //ADD NEW TASK ON ENTER KEY
-  const handleKeyDown = useCallback(async (e) => {
+  //ADD A TASK (shared logic for Enter key and button click)
+  const addTask = useCallback(async () => {
 
-    if (e.key !== "Enter" || newTask.trim() === "") return;
+    if (newTask.trim() === "") return;
 
     const trimmedTask = newTask.trim();
 
     const isDuplicate = tasks.some(
-      task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
+      task => task.title?.trim().toLowerCase() === trimmedTask.toLowerCase()
     );
 
     if (isDuplicate) {
@@ -125,7 +133,7 @@ export default function Dashboard({ users }) {
               "Content-Type": "application/x-www-form-urlencoded",
             },
             body: new URLSearchParams({
-              title: trimmedTask,
+              task: trimmedTask,
             }),
           }
         );
@@ -181,10 +189,10 @@ export default function Dashboard({ users }) {
 
   }, [newTask, tasks, isWeekly]);
 
-  //HANDLE ADD BUTTON CLICK (same as pressing Enter)
-  const handleAddClick = () => {
-    handleKeyDown({ key: "Enter" });
-  };
+  // handleKeyDown delegates to addTask
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === "Enter") addTask();
+  }, [addTask]);
 
   //SPIN THE WHEEL TO RANDOMLY SELECT A TASK
   const spinWheel = async () => {
@@ -334,53 +342,56 @@ export default function Dashboard({ users }) {
             SPIN!
           </button>
         </div>
-      {loading ? (
-              <div className="tasks"><p style={{ fontSize: "1.5rem", textAlign: "center" }}>Loading...</p></div>
-            ) : (
-        <div className="tasks">
 
-          {tasks.map((task, index) => (
-            <button
-              key={task.id}
-              className={`task ${selectedIndex === index ? "selected" : ""}`}
-              onClick={() => removeTask(index)}
-            >
-              {task.title}
+        {loading ? (
+          <div className="tasks">
+            <p style={{ fontSize: "1.5rem", textAlign: "center" }}>Loading...</p>
+          </div>
+        ) : (
+          <div className="tasks">
+
+            {tasks.map((task, index) => (
+              <button
+                key={task.id}
+                className={`task ${selectedIndex === index ? "selected" : ""}`}
+                onClick={() => removeTask(index)}
+              >
+                {task.title}
+              </button>
+            ))}
+
+            {duplicateWarning && (
+              <p className="duplicate-warning" style={{ color: "red", margin: "4px 0" }}>
+                Duplicate tasks are not allowed.
+              </p>
+            )}
+
+            <input
+              type="text"
+              className="task add"
+              placeholder="+ Add new task"
+              value={newTask}
+              onChange={(e) => {
+                setNewTask(e.target.value);
+                setDuplicateWarning(false);
+              }}
+              onKeyDown={handleKeyDown}
+              maxLength={50}
+            />
+
+            <button className="add-task-btn" onClick={addTask}>
+              +Add new task
             </button>
-          ))}
 
-          {duplicateWarning && (
-            <p className="duplicate-warning" style={{ color: "red", margin: "4px 0" }}>
-              Duplicate tasks are not allowed.
-            </p>
-          )}
+            <button className="switch-list-btn" onClick={switchList}>
+              SWITCH LISTS
+            </button>
 
-          <input
-            type="text"
-            className="task add"
-            placeholder="+ Add new task"
-            value={newTask}
-            onChange={(e) => {
-              setNewTask(e.target.value);
-              setDuplicateWarning(false);
-            }}
-            onKeyDown={handleKeyDown}
-            maxLength={50}
-          />
+          </div>
+        )}
 
-          <button className="add-task-btn" onClick={handleAddClick}>
-            +Add new task
-          </button>
-
-          <button className="switch-list-btn" onClick={switchList}>
-            SWITCH LISTS
-          </button>
-
-        </div>
-      )}
-        
       </div>
-      
+
     </div>
   );
 }
