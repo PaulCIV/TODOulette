@@ -105,7 +105,7 @@ export default function Friends() {
 
         console.log("Searching for:", searchQuery);
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_add.php", {
                 method: "POST",
                 body: new URLSearchParams({ username: searchQuery })
             });
