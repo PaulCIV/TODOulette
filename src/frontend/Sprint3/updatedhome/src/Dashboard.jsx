@@ -79,8 +79,11 @@ export default function Dashboard({ users }) {
     } else {
       // Switch to weekly
       try {
-        const response = await fetch(
-          "/CSE442/2026-Spring/cse-442k/backend/get_weekly_list.php"
+          const response = await fetch(
+          "/CSE442/2026-Spring/cse-442k/backend/get_weekly_list.php",
+          {
+            method: "GET"
+          }
         );
         const data = await response.json();
         setTasks(data.tasks || []);
@@ -315,11 +318,7 @@ export default function Dashboard({ users }) {
         </h2>
       </div>
 
-      {loading ? (
-        <div><p>Loading...</p></div>
-      ) : (
       <div className="dashboard">
-
         <div className="roulette">
           <img
             src={wheel}
@@ -335,7 +334,9 @@ export default function Dashboard({ users }) {
             SPIN!
           </button>
         </div>
-
+      {loading ? (
+              <div className="tasks"><p style={{ fontSize: "1.5rem", textAlign: "center" }}>Loading...</p></div>
+            ) : (
         <div className="tasks">
 
           {tasks.map((task, index) => (
@@ -376,8 +377,10 @@ export default function Dashboard({ users }) {
           </button>
 
         </div>
-      </div>
       )}
+        
+      </div>
+      
     </div>
   );
 }
