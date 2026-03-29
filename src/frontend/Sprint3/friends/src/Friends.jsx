@@ -9,6 +9,8 @@ export default function Friends() {
     const [statusMessage, setStatusMessage] = useState("");
     const [isError, setIsError] = useState(false);
 
+    const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
+
     useEffect(() => {
         document.title = "Friends";
     }, []);
@@ -41,6 +43,25 @@ export default function Friends() {
   
 }, []);
 
+    const handleRemoveFriend = async () => {
+        if (!userToDelete) return;
+
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_remove.php", {
+                method: "POST",
+                body: new URLSearchParams({ id: userToDelete.id })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // Update UI locally
+                setFriendsList(prev => prev.filter(f => f.id !== userToDelete.id));
+                setUserToDelete(null); // Close popup
+            }
+        } catch (err) {
+            console.error("Failed to remove friend", err);
+        }
+    };
     useEffect(() => {
         const fetchData = async () => {
             try {
@@ -194,11 +215,29 @@ export default function Friends() {
                     {friendsList.map((friend) => (
                         <div key={friend.id} className="list-item" style={{ padding: "20px" }}>
                             <span>{friend.username}</span>
+
+                            <button 
+                            className="remove-x" 
+                            onClick={() => setUserToDelete(friend)}>
+                            &times;
+                        </button>
                         </div>
                     ))}
                 </div>
             </section>
 
+            {/* CONFIRMATION POPUP */}
+            {userToDelete && (
+                <div className="modal-overlay">
+                    <div className="modal-box">
+                        <p>Are you sure you want to remove `<strong>{userToDelete.username}</strong>` from your friends list?</p>
+                        <div className="modal-actions">
+                            <button className="confirm-btn" onClick={handleRemoveFriend}>REMOVE</button>
+                            <button className="cancel-btn" onClick={() => setUserToDelete(null)}>CANCEL</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             </div>
         </div>            
         
