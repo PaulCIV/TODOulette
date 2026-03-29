@@ -234,12 +234,26 @@ export default function Dashboard({ users }) {
 
   //REMOVE A TASK WHEN CLICKED
   const removeTask = async (indexToRemove) => {
+  const taskToDelete = tasks[indexToRemove];
 
-    const taskToDelete = tasks[indexToRemove];
+  try {
+    let response;
 
-    try {
-
-      const response = await fetch(
+    if (isWeekly) {
+      response = await fetch(
+        "/CSE442/2026-Spring/cse-442k/backend/delete_weekly_task.php",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            task: taskToDelete.title,
+          }),
+        }
+      );
+    } else {
+      response = await fetch(
         "/CSE442/2026-Spring/cse-442k/backend/task_delete.php",
         {
           method: "POST",
@@ -251,23 +265,22 @@ export default function Dashboard({ users }) {
           }),
         }
       );
-
-      const data = await response.json();
-
-      if (!data.success) throw new Error("Delete failed");
-
-      setTasks(prev => prev.filter((_, i) => i !== indexToRemove));
-
-      setSelectedIndex(prev => {
-        if (prev === indexToRemove) return null;
-        if (prev > indexToRemove) return prev - 1;
-        return prev;
-      });
-
-    } catch (error) {
-      console.error("Delete error:", error);
     }
-  };
+
+    const data = await response.json();
+    if (!data.success) throw new Error("Delete failed");
+
+    setTasks(prev => prev.filter((_, i) => i !== indexToRemove));
+    setSelectedIndex(prev => {
+      if (prev === indexToRemove) return null;
+      if (prev > indexToRemove) return prev - 1;
+      return prev;
+    });
+
+  } catch (error) {
+    console.error("Delete error:", error);
+  }
+};
 
   return (
     <div className="landing">
