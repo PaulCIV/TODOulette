@@ -437,6 +437,9 @@ export default function Dashboard({ users }) {
       );
       const data = await response.json();
       if (data.success) {
+        if (user) {
+          localStorage.setItem(`intake_done_${user}`, "true");
+        }
         const summary = buildSummary(data.data);
         setSummaryText(summary);
         setModalStage("summary");
@@ -449,9 +452,6 @@ export default function Dashboard({ users }) {
   };
 
   const handleGetStarted = () => {
-    if (user) {
-      localStorage.setItem(`intake_done_${user}`, "true");
-    }
     setModalStage(null);
   };
 
