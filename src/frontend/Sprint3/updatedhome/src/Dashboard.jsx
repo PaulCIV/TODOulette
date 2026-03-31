@@ -613,7 +613,7 @@ export default function Dashboard({ users }) {
                   className="intake-how-btn"
                   onClick={() =>
                     (window.location.href =
-                      "/CSE442/2026-Spring/cse-442k/frontend/sprint2/how/")
+                      "/CSE442/2026-Spring/cse-442k/frontend/sprint2/about/")
                   }
                 >
                   How does Todoulette work?
