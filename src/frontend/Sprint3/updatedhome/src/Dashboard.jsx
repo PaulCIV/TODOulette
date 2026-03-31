@@ -7,6 +7,7 @@ const INTAKE_QUESTIONS = [
     key: "neuro",
     label: "Please check any that are applicable to you.",
     options: ["ADHD", "OCD", "Autism", "Anxiety", "Depression"],
+    multi: true,
   },
   {
     key: "job",
@@ -376,30 +377,52 @@ export default function Dashboard({ users }) {
     setModalStage("form");
   };
 
-  const handleAnswer = (key, value) => {
-    setAnswers((prev) => ({ ...prev, [key]: value }));
+  const handleAnswer = (key, value, multi = false) => {
+    if (multi) {
+      setAnswers((prev) => {
+        const current = Array.isArray(prev[key]) ? prev[key] : [];
+        const already = current.includes(value);
+        const updated = already
+          ? current.filter((v) => v !== value)
+          : [...current, value];
+        return { ...prev, [key]: updated.length > 0 ? updated : undefined };
+      });
+    } else {
+      setAnswers((prev) => ({
+        ...prev,
+        [key]: prev[key] === value ? undefined : value,
+      }));
+    }
   };
 
   const handleFormSubmit = async () => {
-    const allBlank = INTAKE_QUESTIONS.every((q) => answers[q.key] === undefined);
+    const allBlank = INTAKE_QUESTIONS.every((q) => {
+      const val = answers[q.key];
+      return val === undefined || (Array.isArray(val) && val.length === 0);
+    });
 
     if (allBlank) {
       if (!submitAttempted) {
-        // First attempt with all blank: show warning
         setSubmitAttempted(true);
         setSkipWarning(true);
         return;
       } else {
-        // Second attempt with all blank: skip entirely
         handleSkip();
         return;
       }
     }
 
     // Build POST body — unanswered questions send -1
+    // For neuro (multi), send the first selected index (matching backend's single-value contract)
     const body = new URLSearchParams();
     INTAKE_QUESTIONS.forEach((q) => {
-      const val = answers[q.key] !== undefined ? answers[q.key] : -1;
+      let val;
+      if (q.multi) {
+        const arr = answers[q.key];
+        val = Array.isArray(arr) && arr.length > 0 ? arr[0] : -1;
+      } else {
+        val = answers[q.key] !== undefined ? answers[q.key] : -1;
+      }
       body.append(q.key, val);
     });
 
@@ -552,22 +575,20 @@ export default function Dashboard({ users }) {
                   <div key={q.key} className="intake-question">
                     <p className="intake-question-label">{q.label}</p>
                     <div className="intake-options">
-                      {q.options.map((opt, idx) => (
-                        <button
-                          key={idx}
-                          className={`intake-option-btn ${
-                            answers[q.key] === idx ? "selected" : ""
-                          }`}
-                          onClick={() =>
-                            handleAnswer(
-                              q.key,
-                              answers[q.key] === idx ? undefined : idx
-                            )
-                          }
-                        >
-                          {opt}
-                        </button>
-                      ))}
+                      {q.options.map((opt, idx) => {
+                        const isSelected = q.multi
+                          ? Array.isArray(answers[q.key]) && answers[q.key].includes(idx)
+                          : answers[q.key] === idx;
+                        return (
+                          <button
+                            key={idx}
+                            className={`intake-option-btn ${isSelected ? "selected" : ""}`}
+                            onClick={() => handleAnswer(q.key, idx, q.multi)}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
