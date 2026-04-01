@@ -10,38 +10,58 @@ export default function Friends() {
     const [isError, setIsError] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [coins, setCoins] = useState(0);
+  const [avatarPath, setAvatarPath] = useState("");
+
+  useEffect(() => {
+    const fetchAllData = async () => {
+      try {
+
+        const [userRes, coinsRes] = await Promise.all([
+          fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
+        ]);
+
+        const userData = await userRes.json();
+        const coinData = await coinsRes.json();
+
+        if (!userData.success) {
+          window.location.href =
+            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+          return;
+        }
+
+        setUser(userData.data.username);
+        //setAvatarPath(
+        //  "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
+        //);
+
+        setAvatarPath(
+          "https://static.wikitide.net/tpdpwiki/thumb/c/c6/Flandre%281%29.png/400px-Flandre%281%29.png"
+        );
+
+        if (coinData.success) {
+          setCoins(coinData.coins);
+        }
+
+      } catch (error) {
+        console.error("Dashboard load error:", error);
+      }
+    };
+
+    fetchAllData();
+  }, []);
+
+
+
+
+
     const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
     useEffect(() => {
         document.title = "Friends";
     }, []);
 
-    useEffect(() => {
-        const fetchUser = async () => {
-        try {
-        const response = await fetch(
-            "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
-        );
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            window.location.href =
-            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
-            return;
-        }
-        const userData = {
-            username: data.data.username,
-        };
-
-        setUser(userData);
-    } catch (err) {
-      console.error("Failed to fetch user info");
-    }
-  };
-  fetchUser();
-
-  
-}, []);
 
     const handleRemoveFriend = async () => {
         if (!userToDelete) return;
@@ -188,15 +208,40 @@ export default function Friends() {
     return (
         <div className="page">
 
-            <header class="navbar">
-                <h1>
-                    <span className="todo">Todo</span>
-                    <span className="ulette">ulette</span>
-                </h1>
-            </header>
+
+      <header className="navbar">
+
+        <div className="profile">
+          <div
+            className="avatar"
+            style={{
+              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center"
+            }}
+          ></div>
+
+          <div className="userblock">
+            <div className="username">{user}</div>
+            <div className="coins">
+              <span className="coindot"></span>
+              {coins}
+            </div>
+          </div>
+        </div>
+
+
+
+        <h1 className="logo">
+          <span className="todo">Todo</span>
+          <span className="ulette">ulette</span>
+        </h1>
+
+
+      </header>
+
             
             <div className="divider"></div>
-            
             <h2>FRIENDS</h2>
 
             <div className="signup-box"> 
@@ -290,6 +335,10 @@ export default function Friends() {
                 </div>
             )}
             </div>
+
+        <div className="nav-buttons">
+        <button className="navbutton" onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>RETURN TO HOMEPAGE</button>
+        </div>
         </div>            
         
     );

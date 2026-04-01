@@ -476,6 +476,17 @@ export default function Dashboard({ users }) {
               {coins}
             </div>
           </div>
+
+        <div className="nav-buttons">
+          <button
+            onClick={() =>
+              (window.location.href =
+                "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/friends/")
+            }
+          >
+            FRIENDS
+          </button>
+          </div>
         </div>
         <h1 className="logo">
           <span className="part1">Todo</span>
@@ -519,6 +530,14 @@ export default function Dashboard({ users }) {
               }
             >
               HOME
+            </button>
+            <button
+              onClick={() =>
+                (window.location.href =
+                  "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/friends/")
+              }
+            >
+              FRIENDS
             </button>
             <button
               onClick={() =>
