@@ -59,7 +59,7 @@ if (!empty($missing)) {
 $unexpected = array_diff($received_keys, $expected_keys);
 if (!empty($unexpected)) {
     http_response_code(400);
-    json_out(['error'   => 'Invalid form field(s): ' . implode(', ', $unexpected)], 405);
+    json_out(['error'   => 'Invalid form field(s): ' . implode(', ', $unexpected)], 400);
     exit;
 }
 
