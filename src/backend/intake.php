@@ -16,6 +16,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $user_id = require_auth($conn);
+$stmt = $conn->prepare("SELECT form_id FROM users WHERE id = ?");
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+$result = $stmt->get_result();
+if ($result->num_rows > 0) {
+    $row = $result->fetch_assoc();
+    if ($row['form_id'] !== -1) {
+        json_out(['error' => 'User has already submitted the form'], 400);
+        exit;
+    }
+} else {
+    json_out(['error' => 'User not found'], 404);
+    exit;
+}
 
 const INTAKE_FIELDS = [
     'job'      => 5,
