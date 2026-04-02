@@ -193,9 +193,12 @@ export default function Dashboard({ users }) {
           setTasks(taskData.tasks);
         }
 
+        let intakeDone = false;
         // Check if intake form has been completed/skipped for this user
-        const intakeKey = `intake_done_${userData.data.username}`;
-        const intakeDone = localStorage.getItem(intakeKey);
+        if (userData.data.form_id != -1) {
+          intakeDone = true;
+        }
+        
         if (!intakeDone) {
           setModalStage("welcome");
         }
