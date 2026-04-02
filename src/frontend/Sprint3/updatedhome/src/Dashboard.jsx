@@ -724,9 +724,6 @@ export default function Dashboard({ users }) {
               onKeyDown={handleKeyDown}
               maxLength={50}
             />
-            <button className="add-task-btn" onClick={addTask}>
-              +Add new task
-            </button>
             <button className="switch-list-btn" onClick={switchList}>
               SWITCH LISTS
             </button>
