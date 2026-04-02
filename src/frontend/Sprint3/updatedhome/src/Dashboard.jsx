@@ -450,7 +450,7 @@ export default function Dashboard({ users }) {
       );
       const data = await response.json();
       if (data.success) {
-        const summary = buildSummary(data.answers);
+        const summary = buildSummary(data.data);
         setSummaryText(summary);
         setModalStage("summary");
       } else {
