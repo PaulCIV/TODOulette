@@ -10,38 +10,54 @@ export default function Friends() {
     const [isError, setIsError] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [coins, setCoins] = useState(0);
+  const [avatarPath, setAvatarPath] = useState("");
+
+  useEffect(() => {
+    const fetchAllData = async () => {
+      try {
+
+        const [userRes, coinsRes] = await Promise.all([
+          fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
+        ]);
+
+        const userData = await userRes.json();
+        const coinData = await coinsRes.json();
+
+        if (!userData.success) {
+          window.location.href =
+            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+          return;
+        }
+
+        setUser(userData.data.username);
+        setAvatarPath(
+          "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
+        );
+
+        if (coinData.success) {
+          setCoins(coinData.coins);
+        }
+
+      } catch (error) {
+        console.error("Dashboard load error:", error);
+      }
+    };
+
+    fetchAllData();
+  }, []);
+
+
+
+
+
     const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
     useEffect(() => {
         document.title = "Friends";
     }, []);
 
-    useEffect(() => {
-        const fetchUser = async () => {
-        try {
-        const response = await fetch(
-            "/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"
-        );
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            window.location.href =
-            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
-            return;
-        }
-        const userData = {
-            username: data.data.username,
-        };
-
-        setUser(userData);
-    } catch (err) {
-      console.error("Failed to fetch user info");
-    }
-  };
-  fetchUser();
-
-  
-}, []);
 
     const handleRemoveFriend = async () => {
         if (!userToDelete) return;
@@ -138,16 +154,16 @@ export default function Friends() {
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId, type: "accept"})
+                body: new URLSearchParams({ request_id: requestId, type: "accept"})
             });
             const data = await response.json();
 
             if (data.success) {
                 // 2. Find the user being moved
-                const acceptedUser = friendRequests.find(req => req.id === requestId);
+                const acceptedUser = friendRequests.find(req => req.request_id === requestId);
 
                 // 3. Remove from requests
-                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+                setFriendRequests(prev => prev.filter(req => req.request_id !== requestId));
 
                 // 4. Add to friends list (adding a default status)
                 setFriendsList(prev => [...prev, { ...acceptedUser}]);
@@ -166,16 +182,16 @@ export default function Friends() {
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId, type: "reject"})
+                body: new URLSearchParams({ request_id: requestId, type: "reject"})
             });
             const data = await response.json();
 
             if (data.success) {
                 // 2. Find the user being moved
-                const acceptedUser = friendRequests.find(req => req.id === requestId);
+                const acceptedUser = friendRequests.find(req => req.request_id === requestId);
 
                 // 3. Remove from requests
-                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+                setFriendRequests(prev => prev.filter(req => req.request_id !== requestId));
             }
         } catch (error) {
             console.error("Failed to reject friend:", error);
@@ -188,15 +204,40 @@ export default function Friends() {
     return (
         <div className="page">
 
-            <header class="navbar">
-                <h1>
-                    <span className="todo">Todo</span>
-                    <span className="ulette">ulette</span>
-                </h1>
-            </header>
+
+      <header className="navbar">
+
+        <div className="profile">
+          <div
+            className="avatar"
+            style={{
+              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center"
+            }}
+          ></div>
+
+          <div className="userblock">
+            <div className="username">{user}</div>
+            <div className="coins">
+              <span className="coindot"></span>
+              {coins}
+            </div>
+          </div>
+        </div>
+
+
+
+        <h1 className="logo">
+          <span className="todo">Todo</span>
+          <span className="ulette">ulette</span>
+        </h1>
+
+
+      </header>
+
             
             <div className="divider"></div>
-            
             <h2>FRIENDS</h2>
 
             <div className="signup-box"> 
@@ -233,15 +274,15 @@ export default function Friends() {
                 <div className="scroll-container">
                     {friendRequests.length > 0 ? (
                         friendRequests.map((req) => (
-                            <div key={req.id} className="list-item">
+                            <div key={req.request_id} className="list-item">
                                 <span>{req.username}</span>
                                 <span>
-                                <button className="submit" onClick={() => handleAcceptRequest(req.id)}
+                                <button className="submit" onClick={() => handleAcceptRequest(req.request_id)}
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >ACCEPT</button>
 
-                                <button className="submit2" onClick={() => handleRejectRequest(req.id)}
+                                <button className="submit2" onClick={() => handleRejectRequest(req.request_id)}
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >REJECT</button>
@@ -290,6 +331,10 @@ export default function Friends() {
                 </div>
             )}
             </div>
+
+        <div className="nav-buttons">
+        <button className="navbutton" onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>RETURN TO HOMEPAGE</button>
+        </div>
         </div>            
         
     );

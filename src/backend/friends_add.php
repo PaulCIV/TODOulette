@@ -5,33 +5,22 @@ include(__DIR__ . "/auth.php");
 
 $user_id = require_auth($conn);
 
-// Validate input
-if (!isset($_POST["friend_id"]) || empty($_POST["friend_id"])) {
+// 1. Validate input: Now expecting 'username'
+if (!isset($_POST["username"]) || empty(trim($_POST["username"]))) {
     http_response_code(400);
     echo json_encode([
         "success" => false,
-        "error" => "friend_id required"
+        "error" => "username required"
     ]);
     exit;
 }
 
-$friend_id = intval($_POST["friend_id"]);
-
-// Prevent adding yourself
-if ($user_id === $friend_id) {
-    http_response_code(400);
-    echo json_encode([
-        "success" => false,
-        "error" => "Cannot add yourself"
-    ]);
-    exit;
-}
+$friend_username = trim($_POST["username"]);
 
 try {
-
-    // Check if user exists
-    $stmt = $conn->prepare("SELECT id FROM users WHERE id = ?");
-    $stmt->bind_param("i", $friend_id);
+    // 2. Fetch the friend's ID based on the username
+    $stmt = $conn->prepare("SELECT id FROM users WHERE username = ?");
+    $stmt->bind_param("s", $friend_username);
     $stmt->execute();
     $result = $stmt->get_result();
 
@@ -44,7 +33,20 @@ try {
         exit;
     }
 
-    // Check if already friends
+    $friend_data = $result->fetch_assoc();
+    $friend_id = intval($friend_data['id']);
+
+    // 3. Prevent adding yourself
+    if ($user_id === $friend_id) {
+        http_response_code(400);
+        echo json_encode([
+            "success" => false,
+            "error" => "Cannot add yourself"
+        ]);
+        exit;
+    }
+
+    // 4. Check if already friends
     $stmt = $conn->prepare("
         SELECT 1 FROM friends 
         WHERE (user_id = ? AND friend_id = ?)
@@ -63,7 +65,7 @@ try {
         exit;
     }
 
-    // Check if a pending request already exists in either direction
+    // 5. Check if a pending request already exists
     $stmt = $conn->prepare("
         SELECT 1 FROM friend_requests
         WHERE status = 0 AND (
@@ -85,7 +87,7 @@ try {
         exit;
     }
 
-    // Insert friend request
+    // 6. Insert friend request
     $stmt = $conn->prepare("
         INSERT INTO friend_requests (sender_id, to_user_id, status)
         VALUES (?, ?, ?)
