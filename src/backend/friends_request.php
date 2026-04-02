@@ -26,10 +26,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $type = trim($_POST["type"] ?? "");
 
     if ($type == "accept") {
-        $stmt = $conn->prepare("SELECT sender_id, to_user_id FROM friend_requests WHERE request_id = ?");
-        $stmt->bind_param("s", $request_id);
+        $stmt = $conn->prepare("SELECT sender_id, to_user_id FROM friend_requests WHERE request_id = ? AND to_user_id = ?");
+        $stmt->bind_param("ss", $request_id, $user_id);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
+
+        if (!$row) {
+            json_out(["error" => "Request not found or you are not authorized to accept this"], 403);
+        }
         $receiver_id = ($row["sender_id"] == $user_id) ? $row["to_user_id"] : $row["sender_id"];
         $stmt = $conn->prepare("UPDATE friend_requests SET status = '1' WHERE request_id = ? AND status = '0'");
         $stmt->bind_param("s", $request_id);
@@ -65,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }   
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "GET") {
+else if ($_SERVER["REQUEST_METHOD"] == "GET") {
     $stmt = $conn->prepare("SELECT * from friend_requests WHERE to_user_id = ? AND status = '0'");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
@@ -81,4 +85,6 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
 
 
 }
-json_out(["error" => "Method not allowed"], 405);
+else {
+    json_out(["error" => "Method not allowed"], 405);
+}
