@@ -65,7 +65,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }   
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "GET") {
+else if ($_SERVER["REQUEST_METHOD"] == "GET") {
     $stmt = $conn->prepare("SELECT * from friend_requests WHERE to_user_id = ? AND status = '0'");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
@@ -81,4 +81,6 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
 
 
 }
-json_out(["error" => "Method not allowed"], 405);
+else {
+    json_out(["error" => "Method not allowed"], 405);
+}

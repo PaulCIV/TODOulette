@@ -16,17 +16,53 @@ function json_out($arr, $code = 200) {
 $user_id = require_auth($conn);
 
 if ($_SERVER["REQUEST_METHOD"] == "GET") {
-    $stmt = $conn->prepare("SELECT * from friends WHERE user_id = ?");
+    $stmt = $conn->prepare(" SELECT fr.request_id, u.username 
+        FROM friend_requests fr
+        JOIN users u ON fr.sender_id = u.id
+        WHERE fr.to_user_id = ? AND status = 0
+    ");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
     $result = $stmt->get_result();
     $requests = [];
     while ($row = $result->fetch_assoc()) {
         $requests[] = [
-            "friend" => $row["friend_id"],
+            "request_id" => $row["request_id"],
+            "username" => $row["username"],
         ];
     }
-    json_out(["friends" => $requests]);
+
+    $stmt = $conn->prepare("
+    SELECT 
+        u.id AS friend_id, 
+        u.username, 
+        u.coins 
+    FROM friends f
+    JOIN users u ON (
+        CASE 
+            WHEN f.user_id = ? THEN f.friend_id = u.id 
+            ELSE f.user_id = u.id 
+        END
+    )
+    WHERE f.user_id = ? OR f.friend_id = ?
+    ORDER BY u.coins DESC
+    ");
+
+    // 2. Bind the user_id three times (once for the JOIN logic, twice for the WHERE clause)
+    $stmt->bind_param("sss", $user_id, $user_id, $user_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    $requests2 = [];
+    while ($row = $result->fetch_assoc()) {
+        $requests2[] = [
+            "id" => $row["friend_id"],
+            "username"  => $row["username"],
+            "coins"     => (int)$row["coins"] // Cast to int for cleaner JSON
+         ];
+}
+
+    json_out(["requests"=>$requests, "friends" => $requests2]);
 
 
 }

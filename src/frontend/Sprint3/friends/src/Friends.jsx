@@ -33,12 +33,8 @@ export default function Friends() {
         }
 
         setUser(userData.data.username);
-        //setAvatarPath(
-        //  "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
-        //);
-
         setAvatarPath(
-          "https://static.wikitide.net/tpdpwiki/thumb/c/c6/Flandre%281%29.png/400px-Flandre%281%29.png"
+          "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
         );
 
         if (coinData.success) {
@@ -158,16 +154,16 @@ export default function Friends() {
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId, type: "accept"})
+                body: new URLSearchParams({ request_id: requestId, type: "accept"})
             });
             const data = await response.json();
 
             if (data.success) {
                 // 2. Find the user being moved
-                const acceptedUser = friendRequests.find(req => req.id === requestId);
+                const acceptedUser = friendRequests.find(req => req.request_id === requestId);
 
                 // 3. Remove from requests
-                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+                setFriendRequests(prev => prev.filter(req => req.request_id !== requestId));
 
                 // 4. Add to friends list (adding a default status)
                 setFriendsList(prev => [...prev, { ...acceptedUser}]);
@@ -186,16 +182,16 @@ export default function Friends() {
         try {
             const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/friends_request.php", {
                 method: "POST",
-                body: new URLSearchParams({ id: requestId, type: "reject"})
+                body: new URLSearchParams({ request_id: requestId, type: "reject"})
             });
             const data = await response.json();
 
             if (data.success) {
                 // 2. Find the user being moved
-                const acceptedUser = friendRequests.find(req => req.id === requestId);
+                const acceptedUser = friendRequests.find(req => req.request_id === requestId);
 
                 // 3. Remove from requests
-                setFriendRequests(prev => prev.filter(req => req.id !== requestId));
+                setFriendRequests(prev => prev.filter(req => req.request_id !== requestId));
             }
         } catch (error) {
             console.error("Failed to reject friend:", error);
@@ -278,15 +274,15 @@ export default function Friends() {
                 <div className="scroll-container">
                     {friendRequests.length > 0 ? (
                         friendRequests.map((req) => (
-                            <div key={req.id} className="list-item">
+                            <div key={req.request_id} className="list-item">
                                 <span>{req.username}</span>
                                 <span>
-                                <button className="submit" onClick={() => handleAcceptRequest(req.id)}
+                                <button className="submit" onClick={() => handleAcceptRequest(req.request_id)}
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >ACCEPT</button>
 
-                                <button className="submit2" onClick={() => handleRejectRequest(req.id)}
+                                <button className="submit2" onClick={() => handleRejectRequest(req.request_id)}
                                 disabled={isLoading} // Prevents clicking
                                 style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
                                 >REJECT</button>
