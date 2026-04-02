@@ -1,5 +1,8 @@
 <?php
 header("Content-Type: application/json");
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 include(__DIR__ . "/cors.php");
 include(__DIR__ . "/connection.php");
 include(__DIR__ . "/auth.php");
@@ -22,7 +25,7 @@ $stmt->execute();
 $result = $stmt->get_result();
 if ($result->num_rows > 0) {
     $row = $result->fetch_assoc();
-    if ($row['form_id'] !== -1) {
+    if ((int)$row['form_id'] !== -1) {
         json_out(['error' => 'User has already submitted the form'], 400);
         exit;
     }
@@ -89,7 +92,7 @@ foreach (INTAKE_FIELDS as $key => $max_index) {
 }
 
 
-$stmt = $conn->prepare("INSERT INTO form (job, neuro, distract, burn, tired, time, water) VALUES (?, ?, ?, ?, ?, ?, ?)");
+$stmt = $conn->prepare("INSERT INTO forms (job, neuro, distract, burn, tired, time, water) VALUES (?, ?, ?, ?, ?, ?, ?)");
 $stmt->bind_param("iiiiiii",
     $answers['job'],
     $answers['neuro'],
