@@ -365,13 +365,23 @@ export default function Dashboard({ users }) {
 
   // ── INTAKE FORM HANDLERS ──────────────────────────────────────────────────
 
-  const handleSkip = () => {
-    // Mark done so the modal won't reappear on next login
-    if (user) {
-      localStorage.setItem(`intake_done_${user}`, "true");
-    }
-    setModalStage(null);
-  };
+  const handleSkip = async () => {
+  const body = new URLSearchParams({
+    job:      -1,
+    neuro:    -1,
+    distract: -1,
+    burn:     -1,
+    tired:    -1,
+    time:     -1,
+    water:    -1,
+  });
+  await fetch("/CSE442/2026-Spring/cse-442k/backend/intake.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  setModalStage(null);
+};
 
   const handleLetsDoIt = () => {
     setSkipWarning(false);
@@ -440,10 +450,7 @@ export default function Dashboard({ users }) {
       );
       const data = await response.json();
       if (data.success) {
-        if (user) {
-          localStorage.setItem(`intake_done_${user}`, "true");
-        }
-        const summary = buildSummary(data.data);
+        const summary = buildSummary(data.answers);
         setSummaryText(summary);
         setModalStage("summary");
       } else {
