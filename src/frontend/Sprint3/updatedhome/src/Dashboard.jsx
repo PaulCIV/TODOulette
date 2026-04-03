@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import wheel from "./assets/roulette wheel.png";
 import "./Dashboard.css";
 
@@ -144,6 +144,7 @@ function buildSummary(data) {
 
 // Modal stages: "welcome" | "form" | "summary" | null (hidden)
 export default function Dashboard({ users }) {
+  const submitting = useRef(false);
   const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
@@ -155,6 +156,7 @@ export default function Dashboard({ users }) {
   const [user, setUser] = useState(null);
   const [isWeekly, setIsWeekly] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState(false);
+  const [isSwitchingList, setIsSwitchingList] = useState(false);
 
   // Intake form state
   const [modalStage, setModalStage] = useState(null); // null | "welcome" | "form" | "summary"
@@ -162,6 +164,12 @@ export default function Dashboard({ users }) {
   const [summaryText, setSummaryText] = useState("");
   const [skipWarning, setSkipWarning] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  
+  const isWeeklyRef = useRef(isWeekly);
+  useEffect(() => { isWeeklyRef.current = isWeekly; }, [isWeekly]);
+
+  const tasksRef = useRef(tasks);
+  useEffect(() => { tasksRef.current = tasks; }, [tasks]);
 
   // FETCH ALL USER DATA ON LOAD (USERNAME, PFP, COINS, TASKS)
   useEffect(() => {
@@ -213,6 +221,9 @@ export default function Dashboard({ users }) {
 
   // SWITCH BETWEEN DAILY AND WEEKLY LISTS
   const switchList = async () => {
+    if (isSwitchingList) return;
+    setIsSwitchingList(true);
+
     if (isWeekly) {
       try {
         const response = await fetch(
@@ -245,10 +256,14 @@ export default function Dashboard({ users }) {
         console.error("Error switching to weekly list:", error);
       }
     }
+
+    setIsSwitchingList(false);
   };
 
   // ADD A TASK
   const addTask = useCallback(async () => {
+    if (newTask.trim() === "" || submitting.current) return;
+    submitting.current = true;
     if (newTask.trim() === "") return;
     const trimmedTask = newTask.trim();
     const isDuplicate = tasks.some(
@@ -256,11 +271,12 @@ export default function Dashboard({ users }) {
     );
     if (isDuplicate) {
       setDuplicateWarning(true);
+      submitting.current = false;
       return;
     }
     setDuplicateWarning(false);
     try {
-      if (isWeekly) {
+      if (isWeeklyRef.current) {
         const response = await fetch(
           "/CSE442/2026-Spring/cse-442k/backend/add_weekly_task.php",
           {
@@ -292,8 +308,10 @@ export default function Dashboard({ users }) {
       setSelectedIndex(null);
     } catch (error) {
       console.error("Error adding task:", error);
+    } finally {
+      submitting.current = false;
     }
-  }, [newTask, tasks, isWeekly]);
+  }, [newTask, tasks]);
 
   const handleKeyDown = useCallback(
     (e) => {
@@ -317,7 +335,10 @@ export default function Dashboard({ users }) {
       const chosenTask = data.task;
       setTimeout(() => {
         setSpinning(false);
-        const index = tasks.findIndex((task) => task.id === chosenTask.id);
+        const currentTasks = tasksRef.current;
+        const index = isWeeklyRef.current
+          ? currentTasks.findIndex((task) => task.title === chosenTask.title)
+          : currentTasks.findIndex((task) => task.id === chosenTask.id);
         setSelectedIndex(index);
       }, 2000);
     } catch (error) {
@@ -724,8 +745,13 @@ export default function Dashboard({ users }) {
               onKeyDown={handleKeyDown}
               maxLength={50}
             />
-            <button className="switch-list-btn" onClick={switchList}>
-              SWITCH LISTS
+            <button
+              className="switch-list-btn"
+              onClick={switchList}
+              disabled={isSwitchingList}
+              style={isSwitchingList ? { opacity: 0.6, cursor: "not-allowed" } : {}}
+            >
+              {isSwitchingList ? "SWITCHING..." : "SWITCH LISTS"}
             </button>
           </div>
         )}
