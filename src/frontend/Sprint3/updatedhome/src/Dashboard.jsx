@@ -271,7 +271,7 @@ export default function Dashboard({ users }) {
         );
         const data = await response.json();
         if (!data.success) throw new Error("Failed to create weekly task");
-        setTasks((prev) => [...prev, { id: data.task_id, title: trimmedTask }]);
+        setTasks((prev) => [...prev, { id: data.task_id, title: trimmedTask, coin_reward: 100 }]);
       } else {
         const response = await fetch(
           "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
@@ -450,7 +450,7 @@ export default function Dashboard({ users }) {
       );
       const data = await response.json();
       if (data.success) {
-        const summary = buildSummary(data.data);
+        const summary = buildSummary(data.answers);
         setSummaryText(summary);
         setModalStage("summary");
       } else {
