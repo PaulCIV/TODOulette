@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import "./App.css";
 
 
@@ -33,58 +33,12 @@ const HOW_IT_WORKS = [
 
 export default function About() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
-  const [coins, setCoins] = useState(0);
-  const [avatarPath, setAvatarPath] = useState("");
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const [userRes, coinsRes] = await Promise.all([
-          fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
-          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
-        ]);
-        const userData = await userRes.json();
-        const coinData = await coinsRes.json();
-        if (!userData.success) {
-          window.location.href =
-            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
-          return;
-        }
-        setUser(userData.data.username);
-        setAvatarPath(
-          "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
-        );
-        if (coinData.success) setCoins(coinData.coins);
-      } catch (err) {
-        console.error("About page load error:", err);
-      }
-    };
-    fetchUser();
-  }, []);
 
   return (
     <div className="landing">
 
       {/* ── NAVBAR ──────────────────────────────────────────────────────── */}
       <header className="navbar">
-        <div className="profile">
-          <div
-            className="avatar"
-            style={{
-              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          />
-          <div className="userblock">
-            <div className="username">{user}</div>
-            <div className="coins">
-              <span className="coindot" />
-              {coins}
-            </div>
-          </div>
-        </div>
 
         <h1 className="logo">
           <span className="part1">Todo</span>
@@ -92,17 +46,15 @@ export default function About() {
         </h1>
 
         <div className="nav-buttons">
-          <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/")}>HOME</button>
-          <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/")}>PROFILE</button>
-          <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/")}>SHOP</button>
+          <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/")}>SIGNUP</button>
+          <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/")}>LOGIN</button>
         </div>
 
         <div className="mobile-menu">
           <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <div className={`dropdown ${menuOpen ? "open" : ""}`}>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/")}>HOME</button>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/")}>PROFILE</button>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/")}>SHOP</button>
+            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/")}>SIGNUP</button>
+            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login/")}>LOGIN</button>
           </div>
         </div>
       </header>
