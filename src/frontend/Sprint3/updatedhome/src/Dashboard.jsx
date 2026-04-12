@@ -567,24 +567,82 @@ export default function Dashboard({ users }) {
     }
   }, [editingTask]);
 
+  // ── AUDIO HELPERS ────────────────────────────────────────────────────────
+  const audioCtxRef = useRef(null);
+
+  // Call inside a user-gesture handler; returns a promise that resolves once running
+  const initAudio = async () => {
+    try {
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtxRef.current.state === "suspended") {
+        await audioCtxRef.current.resume();
+      }
+    } catch (e) {}
+  };
+
+  const playTick = () => {
+    const ac = audioCtxRef.current;
+    if (!ac) return;
+    const doPlay = () => {
+      try {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(480, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(240, ac.currentTime + 0.04);
+        gain.gain.setValueAtTime(0.4, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.07);
+        osc.start(ac.currentTime);
+        osc.stop(ac.currentTime + 0.07);
+      } catch (e) {}
+    };
+    if (ac.state === "suspended") {
+      ac.resume().then(doPlay);
+    } else {
+      doPlay();
+    }
+  };
+
+  const playWinSound = () => {
+    const ac = audioCtxRef.current;
+    if (!ac || ac.state !== "running") return;
+    try {
+      [[520, 0], [660, 0.13], [800, 0.26]].forEach(([freq, offset]) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, ac.currentTime + offset);
+        gain.gain.setValueAtTime(0.0, ac.currentTime + offset);
+        gain.gain.linearRampToValueAtTime(0.45, ac.currentTime + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + offset + 0.4);
+        osc.start(ac.currentTime + offset);
+        osc.stop(ac.currentTime + offset + 0.4);
+      });
+
+    } catch (e) { console.error("[Audio] playWinSound error:", e); }
+  };
+
   // SPIN THE WHEEL
   const spinWheel = async () => {
     if (tasks.length === 0 || spinning) return;
+    await initAudio(); // wait for context to be running before scheduling ticks
     // Only animate arrow if there are 2+ tasks
     const animate = tasksRef.current.length >= 2;
     setSpinning(true);
     setSelectedIndex(null);
 
-    // Start cycling animation
+    // Start cycling animation — each step plays its own tick inline
     if (animate) {
-      let step = 0;
       let currentIdx = 0;
-      // Schedule steps: fast in middle, slow at start/end (ease-in-out feel)
-      // Total ~2000ms: 30 steps, intervals go 30→120ms
       const totalSteps = 28;
       const delays = Array.from({ length: totalSteps }, (_, i) => {
-        const progress = i / (totalSteps - 1); // 0→1
-        // Ease: slow → fast → slow
+        const progress = i / (totalSteps - 1);
         const ease = 0.5 - 0.5 * Math.cos(Math.PI * progress);
         return Math.round(30 + (120 - 30) * Math.abs(ease * 2 - 1));
       });
@@ -594,10 +652,12 @@ export default function Dashboard({ users }) {
         cycleIntervalRef.current = setTimeout(() => {
           currentIdx = (currentIdx + 1) % tasksRef.current.length;
           setCyclingIndex(currentIdx);
+          playTick(); // fresh AudioContext each tick — always running
           scheduleNext(stepIndex + 1);
         }, delays[stepIndex]);
       };
       setCyclingIndex(0);
+      playTick();
       scheduleNext(0);
     }
 
@@ -614,10 +674,17 @@ export default function Dashboard({ users }) {
         setCyclingIndex(null);
         setSpinning(false);
         const currentTasks = tasksRef.current;
+        // Weekly tasks may be returned as a plain string or object; normalise both
+        const chosenTitle = typeof chosenTask === "string"
+          ? chosenTask
+          : (chosenTask.title ?? chosenTask.task ?? "");
         const index = isWeeklyRef.current
-          ? currentTasks.findIndex((task) => task.title === chosenTask.title)
+          ? currentTasks.findIndex(
+              (task) => task.title?.trim().toLowerCase() === chosenTitle.trim().toLowerCase()
+            )
           : currentTasks.findIndex((task) => task.id === chosenTask.id);
         setSelectedIndex(index);
+        try { playWinSound(); } catch (e) {}
       }, 2000);
     } catch (error) {
       clearTimeout(cycleIntervalRef.current);
