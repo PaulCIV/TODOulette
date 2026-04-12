@@ -910,3 +910,33 @@ button:focus-visible {
   background: rgba(0, 0, 0, 0.12);
   color: #c00;
 }
+
+/* ── SPIN ARROW & CYCLING ────────────────────────────────────────────────── */
+.tasks-with-arrow {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 500px;
+}
+
+.spin-arrow {
+  position: absolute;
+  left: -24px;
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 18px solid #c47c1a;
+  transition: top 0.06s ease-out;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+  pointer-events: none;
+  z-index: 10;
+}
+
+.task.cycling {
+  background: #fde68a;
+  border-color: #b45309;
+  transform: scaleX(1.02);
+  transition: background 0.05s, border-color 0.05s, transform 0.05s;
+}

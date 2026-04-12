@@ -409,6 +409,8 @@ export default function Dashboard({ users }) {
   const [isSwitchingList, setIsSwitchingList] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null); // task object being edited
+  const [cyclingIndex, setCyclingIndex] = useState(null); // index highlighted during spin animation
+  const cycleIntervalRef = useRef(null);
 
   // Intake form state
   const [modalStage, setModalStage] = useState(null);
@@ -564,8 +566,37 @@ export default function Dashboard({ users }) {
   // SPIN THE WHEEL
   const spinWheel = async () => {
     if (tasks.length === 0 || spinning) return;
+    // Only animate arrow if there are 2+ tasks
+    const animate = tasksRef.current.length >= 2;
     setSpinning(true);
     setSelectedIndex(null);
+
+    // Start cycling animation
+    if (animate) {
+      let step = 0;
+      let currentIdx = 0;
+      // Schedule steps: fast in middle, slow at start/end (ease-in-out feel)
+      // Total ~2000ms: 30 steps, intervals go 30→120ms
+      const totalSteps = 28;
+      const delays = Array.from({ length: totalSteps }, (_, i) => {
+        const progress = i / (totalSteps - 1); // 0→1
+        // Ease: slow → fast → slow
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * progress);
+        return Math.round(30 + (120 - 30) * Math.abs(ease * 2 - 1));
+      });
+
+      const scheduleNext = (stepIndex) => {
+        if (stepIndex >= totalSteps) return;
+        cycleIntervalRef.current = setTimeout(() => {
+          currentIdx = (currentIdx + 1) % tasksRef.current.length;
+          setCyclingIndex(currentIdx);
+          scheduleNext(stepIndex + 1);
+        }, delays[stepIndex]);
+      };
+      setCyclingIndex(0);
+      scheduleNext(0);
+    }
+
     try {
       const endpoint = isWeekly
         ? "/CSE442/2026-Spring/cse-442k/backend/spin_weekly_task.php"
@@ -575,6 +606,8 @@ export default function Dashboard({ users }) {
       if (!data.success) throw new Error("Spin failed");
       const chosenTask = data.task;
       setTimeout(() => {
+        clearTimeout(cycleIntervalRef.current);
+        setCyclingIndex(null);
         setSpinning(false);
         const currentTasks = tasksRef.current;
         const index = isWeeklyRef.current
@@ -583,6 +616,8 @@ export default function Dashboard({ users }) {
         setSelectedIndex(index);
       }, 2000);
     } catch (error) {
+      clearTimeout(cycleIntervalRef.current);
+      setCyclingIndex(null);
       console.error("Spin error:", error);
       setSpinning(false);
     }
@@ -837,21 +872,32 @@ export default function Dashboard({ users }) {
             <p style={{ fontSize: "1.5rem", textAlign: "center" }}>Loading...</p>
           </div>
         ) : (
-          <div className="tasks">
+          <div className="tasks-with-arrow">
+            {cyclingIndex !== null && tasks.length >= 2 && (
+              <div
+                className="spin-arrow"
+                style={{ top: `${cyclingIndex * 52 + 16}px` }}
+              />
+            )}
+            <div className="tasks">
             {tasks.map((task, index) => (
               <div
                 key={task.id}
-                className={"task task-row " + (selectedIndex === index ? "selected" : "")}
+                className={
+                  "task task-row " +
+                  (selectedIndex === index ? "selected " : "") +
+                  (cyclingIndex === index && spinning ? "cycling " : "")
+                }
               >
                 <span
                   className="task-title-clickable"
-                  onClick={() => setEditingTask(task)}
+                  onClick={() => !spinning && setEditingTask(task)}
                 >
                   {task.title}
                 </span>
                 <button
                   className="task-delete-btn"
-                  onClick={(e) => { e.stopPropagation(); removeTask(index); }}
+                  onClick={(e) => { e.stopPropagation(); if (!spinning) removeTask(index); }}
                   aria-label="Delete task"
                 >
                   ✕
@@ -872,6 +918,7 @@ export default function Dashboard({ users }) {
             >
               {isSwitchingList ? "SWITCHING..." : "SWITCH LISTS"}
             </button>
+          </div>
           </div>
         )}
       </div>
