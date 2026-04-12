@@ -127,6 +127,9 @@ function AddTaskModal({ onClose, onSubmit, existingTitles, initialValues }) {
         setTitleError("Please add text to your title.");
       }
       valid = false;
+    } else if (existingTitles.some((t) => t.trim().toLowerCase() === title.trim().toLowerCase())) {
+      setTitleError("A task with this title already exists.");
+      valid = false;
     } else {
       setTitleError("");
     }
@@ -411,6 +414,7 @@ export default function Dashboard({ users }) {
   const [editingTask, setEditingTask] = useState(null); // task object being edited
   const [cyclingIndex, setCyclingIndex] = useState(null); // index highlighted during spin animation
   const cycleIntervalRef = useRef(null);
+  const [showHelp, setShowHelp] = useState(false);
 
   // Intake form state
   const [modalStage, setModalStage] = useState(null);
@@ -545,7 +549,7 @@ export default function Dashboard({ users }) {
         {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ task_id: editingTask.id, title, deadline, energy, duration }),
+          body: new URLSearchParams({ task_id: editingTask.id, title, deadline, energy, duration, weekly: isWeeklyRef.current ? "1" : "0" }),
         }
       );
       const data = await response.json();
@@ -854,7 +858,46 @@ export default function Dashboard({ users }) {
         <h2 className="tasks-title">{isWeekly ? "WEEKLY TO-DO LIST" : "DAILY TO-DO"}</h2>
       </div>
 
+      {/* ── HELP MODAL ───────────────────────────────────────────── */}
+      {showHelp && (
+        <div className="help-overlay" onClick={() => setShowHelp(false)}>
+          <div className="help-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="help-modal-close" onClick={() => setShowHelp(false)}>✕</button>
+            <h2 className="help-title">How to use your To-Do List</h2>
+            <div className="help-section">
+              <div className="help-icon">＋</div>
+              <div>
+                <p className="help-heading">Adding a task</p>
+                <p className="help-body">Click the <strong>+ Add new task</strong> button at the bottom of your list. Fill in the title (required), and optionally set a deadline, effort level, and estimated duration. Hit <strong>Submit Task</strong> when you're done.</p>
+              </div>
+            </div>
+            <div className="help-section">
+              <div className="help-icon">✎</div>
+              <div>
+                <p className="help-heading">Editing a task</p>
+                <p className="help-body">Click the <strong>task title</strong> to open it back up in the same form. Change whatever you like and hit <strong>Save Changes</strong> to update it.</p>
+              </div>
+            </div>
+            <div className="help-section">
+              <div className="help-icon">✕</div>
+              <div>
+                <p className="help-heading">Deleting a task</p>
+                <p className="help-body">Click the small <strong>✕</strong> on the right side of any task to remove it from your list permanently.</p>
+              </div>
+            </div>
+            <div className="help-section">
+              <div className="help-icon">🎰</div>
+              <div>
+                <p className="help-heading">Spinning</p>
+                <p className="help-body">Hit <strong>SPIN!</strong> to let Todoulette randomly pick a task for you. The arrow will cycle through your list and land on one — that's your next mission.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="dashboard">
+        <button className="help-btn" onClick={() => setShowHelp(true)} aria-label="Help">?</button>
         <div className="roulette">
           <img src={wheel} alt="Wheel" className={"wheel-image " + (spinning ? "spinning" : "")} />
           <button
