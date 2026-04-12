@@ -167,6 +167,34 @@ export default function Friends() {
 
                 // 4. Add to friends list (adding a default status)
                 setFriendsList(prev => [...prev, { ...acceptedUser}]);
+        const fetchData = async () => {
+            try {
+            // Adjust this path to match your directory structure
+                const response = await fetch(`/CSE442/2026-Spring/cse-442k/backend/friends_list.php`);
+            
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const data = await response.json();
+
+                // Assuming your PHP returns an object like: 
+                // { friends: [...], requests: [...] }
+                if (data.friends) {
+                    setFriendsList(data.friends);
+                }
+                if (data.requests) {
+                    setFriendRequests(data.requests);
+                }
+
+        } catch (error) {
+            console.error("Error fetching friends data:", error);
+            // Optional: Set a backend error state to show the user
+            // setErrors({ backend: "Could not load friends list." });
+        }
+    };
+
+    fetchData();
             }
         } catch (error) {
             console.error("Failed to accept friend:", error);
@@ -332,9 +360,7 @@ export default function Friends() {
             )}
             </div>
 
-        <div className="nav-buttons">
         <button className="navbutton" onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>RETURN TO HOMEPAGE</button>
-        </div>
         </div>            
         
     );

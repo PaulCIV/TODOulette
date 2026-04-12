@@ -360,3 +360,47 @@ button {
 .navbutton:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
+
+@media (max-width: 768px) {
+
+  .navbar {
+    padding: 12px 14px;
+    column-gap: 8px;
+  }
+  /* Title spacing */
+  h1 {
+    font-size: 28px;
+  }
+
+  .nav-buttons {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: block;
+  }
+
+  .profile {
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .username, .coins {
+    font-size: 12px;
+    max-width: 92px;
+  }
+
+  .logo {
+    font-size: 26px;
+    letter-spacing: 1px;
+    top: 2px;
+  }
+
+  button {
+    padding: 9px 16px;
+  }
+}
