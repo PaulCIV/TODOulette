@@ -4,3 +4,4 @@ src/frontend/Sprint2/.DS_Store
 src/frontend/Sprint3/.DS_Store
 .DS_Store
 *node_modules
+pusher_helper.php
