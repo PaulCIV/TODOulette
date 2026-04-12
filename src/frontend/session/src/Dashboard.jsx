@@ -1,329 +1,204 @@
-import React, { useState, useEffect, useCallback } from "react";
-
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import wheel from "./assets/roulette wheel.png";
 import "./Dashboard.css";
 import Pusher from 'pusher-js';
 
-export default function Dashboard({ users }) {
+export default function SessionPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const sessionId = urlParams.get('id');
 
+  // Existing State
   const [tasks, setTasks] = useState([]);
-  const [newTask, setNewTask] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [coins, setCoins] = useState(0);
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
+  const [userId, setUserId] = useState(null);
 
+  // New Race State
   const [sessionStatus, setSessionStatus] = useState("waiting"); // waiting, active, finished
-  const [myScore, setMyScore] = useState(0);
-  const [opponentScore, setOpponentScore] = useState(0);
-  const [isLocked, setIsLocked] = useState(false);
+  const [isLocked, setIsLocked] = useState(true);
+  const [scores, setScores] = useState({ me: 0, opponent: 0 });
   const [messages, setMessages] = useState([]);
   const [currentMsg, setCurrentMsg] = useState("");
-  const [opponentName, setOpponentName] = useState("Opponent");
+  const [winner, setWinner] = useState(null);
 
+  // 1. Initial Data Fetch & Verification
   useEffect(() => {
-    const fetchAllData = async () => {
+    const fetchSession = async () => {
       try {
-
-        const [userRes, coinsRes, tasksRes] = await Promise.all([
+        const [userRes, sessionRes] = await Promise.all([
           fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
-          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
-          fetch("/CSE442/2026-Spring/cse-442k/backend/task_get.php")
+          fetch(`/CSE442/2026-Spring/cse-442k/backend/get_session_data.php?id=${sessionId}`)
         ]);
 
         const userData = await userRes.json();
-        const coinData = await coinsRes.json();
-        const taskData = await tasksRes.json();
+        const sessionData = await sessionRes.json();
 
         if (!userData.success) {
-          window.location.href =
-            "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
+          window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
           return;
         }
 
+        setUserId(userData.data.id);
         setUser(userData.data.username);
-        setAvatarPath(
-          "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path
-        );
+        setAvatarPath("/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path);
 
-        if (coinData.success) {
-          setCoins(coinData.coins);
+        if (sessionData.success) {
+          setTasks(sessionData.tasks);
+          if (sessionData.session.status === 'active') {
+             setSessionStatus("active");
+             // If game is already active, trigger first spin if needed
+          }
         }
-
-        if (taskData.tasks) {
-          setTasks(taskData.tasks);
-        }
-
-      } catch (error) {
-        console.error("Dashboard load error:", error);
-      }
+      } catch (e) { console.error("Load error", e); }
     };
+    fetchSession();
+  }, [sessionId]);
 
-    fetchAllData();
-  }, []);
-
+  // 2. Pusher Real-time Integration
   useEffect(() => {
-    if (!user) return;
+    if (!userId || !sessionId) return;
 
-    const pusher = new Pusher('YOUR_APP_KEY', { cluster: 'us2' });
-    const channel = pusher.subscribe(`session-${sessionId}`); // Use the ID from URL/props
+    const pusher = new Pusher('c592b4996a488dcbe02a', { cluster: 'us2' });
+    const channel = pusher.subscribe(`session-${sessionId}`);
 
-    // When the second player joins
-    channel.bind('player-joined', (data) => {
-        setOpponentName(data.username);
-        initializeGame(); // Call your backend to get the 10 tasks
+    channel.bind('player-joined', () => {
+      setSessionStatus("active");
+      // Trigger the first spin via backend
+      fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
+        method: "POST", 
+        body: new URLSearchParams({ session_id: sessionId })
+      });
     });
 
-    // When someone sends a chat message
-    channel.bind('new-message', (data) => {
-        setMessages(prev => [...prev, data]);
+    channel.bind('new-task', (data) => {
+      setSpinning(true);
+      setSelectedIndex(null);
+      
+      // Animation delay
+      setTimeout(() => {
+        setSpinning(false);
+        const idx = tasks.findIndex(t => t.id === data.task_id);
+        setSelectedIndex(idx);
+        
+        // Handle the 1-minute lock
+        const now = Math.floor(Date.now() / 1000);
+        const delay = (data.unlock_at - now) * 1000;
+        setIsLocked(true);
+        setTimeout(() => setIsLocked(false), Math.max(0, delay));
+      }, 2000);
     });
 
-    // When the wheel spins (so both see it land on the same task)
-    channel.bind('task-selected', (data) => {
-        setSelectedIndex(data.index);
-        startLockTimer(); // Start the 1-minute lock
-    });
-
-    // When someone completes a task
     channel.bind('score-update', (data) => {
-        if (data.username === user) setMyScore(data.score);
-        else setOpponentScore(data.score);
-        setSelectedIndex(null); // Reset for next spin
+      setScores(prev => ({
+        me: data.player_id === userId ? prev.me + 1 : prev.me,
+        opponent: data.player_id !== userId ? prev.opponent + 1 : prev.opponent
+      }));
+      // Request next spin
+      fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
+        method: "POST", 
+        body: new URLSearchParams({ session_id: sessionId })
+      });
     });
+
+    channel.bind('incoming-msg', (data) => {
+      setMessages(prev => [...prev, data]);
+    });
+
+    channel.bind('opponent-quit', (data) => {
+      setWinner(data.winner_id === userId ? "You" : "Opponent");
+      setSessionStatus("finished");
+    });
+
+    // Handle Disconnects
+    const handleQuit = () => {
+      navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
+    };
+    window.addEventListener("beforeunload", handleQuit);
 
     return () => {
-        // Disqualification logic: trigger a "leave" event before unmounting
-        fetch("/backend/session_leave.php", { method: "POST", body: new URLSearchParams({ sessionId }) });
-        pusher.unsubscribe(`session-${sessionId}`);
+      window.removeEventListener("beforeunload", handleQuit);
+      pusher.unsubscribe(`session-${sessionId}`);
     };
-  }, [user]);
+  }, [userId, sessionId, tasks]);
 
-  const handleKeyDown = useCallback(async (e) => {
-
-    if (e.key !== "Enter" || newTask.trim() === "") return;
-
-    const trimmedTask = newTask.trim();
-
-    const isDuplicate = tasks.some(
-      task => task.title.trim().toLowerCase() === trimmedTask.toLowerCase()
-    );
-
-    if (isDuplicate) return;
-
-    try {
-
-      const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/tasks_create.php",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({
-            title: trimmedTask,
-            coin_reward: 100,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!data.success) throw new Error("Failed to create task");
-
-      setTasks(prev => [
-        ...prev,
-        {
-          id: data.task_id,
-          title: trimmedTask,
-          coin_reward: 100
-        }
-      ]);
-
-      setNewTask("");
-      setSelectedIndex(null);
-
-    } catch (error) {
-      console.error("Error adding task:", error);
-    }
-
-  }, [newTask, tasks]);
-
-  const spinWheel = async () => {
-
-    if (tasks.length === 0 || spinning) return;
-
-    setSpinning(true);
-    setSelectedIndex(null);
-
-    try {
-
-      const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/task_spin.php"
-      );
-
-      const data = await response.json();
-
-      if (!data.success) throw new Error("Spin failed");
-
-      const chosenTask = data.task;
-
-      setTimeout(() => {
-
-        setSpinning(false);
-
-        const index = tasks.findIndex(
-          task => task.id === chosenTask.id
-        );
-
-        setSelectedIndex(index);
-
-      }, 2000);
-
-    } catch (error) {
-      console.error("Spin error:", error);
-      setSpinning(false);
-    }
+  const completeTask = async (index) => {
+    if (isLocked || selectedIndex !== index) return;
+    
+    await fetch("/CSE442/2026-Spring/cse-442k/backend/session_complete_task.php", {
+      method: "POST",
+      body: new URLSearchParams({ session_id: sessionId })
+    });
   };
 
-  const removeTask = async (indexToRemove) => {
-
-    const taskToDelete = tasks[indexToRemove];
-
-    try {
-
-      const response = await fetch(
-        "/CSE442/2026-Spring/cse-442k/backend/task_delete.php",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({
-            task_id: taskToDelete.id,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!data.success) throw new Error("Delete failed");
-
-      setTasks(prev => prev.filter((_, i) => i !== indexToRemove));
-
-      setSelectedIndex(prev => {
-        if (prev === indexToRemove) return null;
-        if (prev > indexToRemove) return prev - 1;
-        return prev;
-      });
-
-    } catch (error) {
-      console.error("Delete error:", error);
-    }
+  const sendChat = () => {
+    if (!currentMsg.trim()) return;
+    fetch("/CSE442/2026-Spring/cse-442k/backend/send_chat.php", {
+      method: "POST",
+      body: new URLSearchParams({ session_id: sessionId, message: currentMsg, username: user })
+    });
+    setCurrentMsg("");
   };
 
   if (!user) return null;
 
   return (
-
-    <div className="landing">
-      {/* WAITING OVERLAY */}
+    <div className="landing session-page">
       {sessionStatus === "waiting" && (
-      <div className="waiting-overlay">
-        <h2>Waiting for friend to join...</h2>
-        <div className="spinner"></div>
-      </div>
+        <div className="overlay"><h1>Waiting for friend to join...</h1></div>
+      )}
+      
+      {sessionStatus === "finished" && (
+        <div className="overlay">
+          <h1>Game Over! {winner} Wins!</h1>
+          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>Return Home</button>
+        </div>
       )}
 
       <header className="navbar">
-
         <div className="profile">
-          <div
-            className="avatar"
-            style={{
-              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
-              backgroundSize: "cover",
-              backgroundPosition: "center"
-            }}
-          ></div>
-
+          <div className="avatar" style={{ backgroundImage: `url(${avatarPath})` }}></div>
           <div className="userblock">
             <div className="username">{user}</div>
-            <div className="coins">
-              <span className="coindot"></span>
-              {coins}
-            </div>
+            <div className="score-display">Score: {scores.me} - {scores.opponent}</div>
           </div>
         </div>
-
-        <h1 className="logo">
-          <span className="part1">Todo</span>
-          <span className="part2">ulette</span>
-        </h1>
-
-        <div className="nav-buttons">
-          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
-        </div>
-
-        <div className="mobile-menu">
-          <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
-            ☰
-          </button>
-
-          <div className={`dropdown ${menuOpen ? "open" : ""}`}>
-            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>HOME</button>
-            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/"}>PROFILE</button>
-            <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/"}>SHOP</button>
-          </div>
-        </div>
-
+        <h1 className="logo"><span className="part1">Todo</span><span className="part2">ulette</span></h1>
       </header>
 
-      <div className="divider"></div>
+      <div className="session-layout">
+        <div className="game-container">
+          <div className="roulette">
+            <img src={wheel} alt="Wheel" className={`wheel-image ${spinning ? "spinning" : ""}`} />
+          </div>
 
-      <h2 className="tasks-title">TASKS TO DO</h2>
-
-      <div className="dashboard">
-
-        <div className="roulette">
-          <img
-            src={wheel}
-            alt="Wheel"
-            className={`wheel-image ${spinning ? "spinning" : ""}`}
-          />
-          <button className="spin" onClick={spinWheel}>
-            Spin!
-          </button>
+          <div className="tasks">
+            {tasks.map((task, index) => (
+              <button
+                key={task.id}
+                className={`task ${selectedIndex === index ? "selected" : ""} ${isLocked ? "locked" : ""}`}
+                onClick={() => completeTask(index)}
+                disabled={isLocked || selectedIndex !== index}
+              >
+                {task.title}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="tasks">
-
-          {tasks.map((task, index) => (
-            <button
-              key={task.id}
-              className={`task ${selectedIndex === index ? "selected" : ""}`}
-              onClick={() => removeTask(index)}
-            >
-              {task.title}
-            </button>
-          ))}
-
-          <input
-            type="text"
-            className="task add"
-            placeholder="+ Add new task"
-            value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
-            onKeyDown={handleKeyDown}
-            maxLength={50}
-          />
-
+        <div className="chat-box">
+          <h3>Live Chat</h3>
+          <div className="messages">
+            {messages.map((m, i) => (
+              <div key={i}><b>{m.username}:</b> {m.message}</div>
+            ))}
+          </div>
+          <div className="chat-input">
+            <input value={currentMsg} onChange={(e) => setCurrentMsg(e.target.value)} placeholder="Type a message..." />
+            <button onClick={sendChat}>Send</button>
+          </div>
         </div>
       </div>
     </div>

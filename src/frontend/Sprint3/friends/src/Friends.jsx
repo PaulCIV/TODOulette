@@ -50,8 +50,61 @@ export default function Friends() {
   }, []);
 
 
+const handleInvite = async (friendId) => {
+        if (isLoading) return;
+        setIsLoading(true);
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_start.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ friend_id: friendId })
+            });
+            const data = await response.json();
 
+            if (data.success) {
+                // Redirect to the session page we just created
+                window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/sprint2/session/?id=${data.session_id}`;
+            } else {
+                setIsError(true);
+                setStatusMessage(data.error || "Failed to create session");
+            }
+        } catch (err) {
+            console.error("Invite error:", err);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
+    const handleJoin = async (sessionId) => {
+    if (isLoading) return;
+    setIsLoading(true);
+
+    try {
+        // 1. Tell the backend we are officially joining
+        const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_join.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ session_id: sessionId })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            // 2. Only redirect once the backend confirms status is 'active'
+            // and the Pusher 'player-joined' event has been fired to User 1
+            window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/sprint2/session/?id=${sessionId}`;
+        } else {
+            setIsError(true);
+            setStatusMessage(data.error || "Could not join session.");
+        }
+    } catch (err) {
+        console.error("Join error:", err);
+        setIsError(true);
+        setStatusMessage("Network error while joining.");
+    } finally {
+        setIsLoading(false);
+    }
+};
 
     const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
     useEffect(() => {
@@ -333,7 +386,12 @@ export default function Friends() {
                     {friendsList.map((friend) => (
                         <div key={friend.id} className="list-item" style={{ padding: "20px" }}>
                             <span>{friend.username}</span>
-
+                                <span>
+                                    {friend.active_session !== -1 ? (
+                                        <button className="submit" onClick={() => handleJoin(friend.active_session)} style={{ backgroundColor: "#ff9800", height: "35px", padding: "0 15px" }}>JOIN</button>
+                                    ) : (
+                                        <button className="submit" onClick={() => handleInvite(friend.id)} style={{ height: "35px", padding: "0 15px" }}>INVITE</button>
+                                    )}
                             <button 
                             className="remove-x" 
                             disabled={isLoading} // Prevents clicking
@@ -341,6 +399,7 @@ export default function Friends() {
                             onClick={() => setUserToDelete(friend)}>
                             &times;
                         </button>
+                                </span>
                         </div>
                     ))}
                 </div>

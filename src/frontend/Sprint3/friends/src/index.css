@@ -220,6 +220,12 @@ button {
     -moz-osx-font-smoothing: grayscale
 }
 
+/* Ensure the button container stays together on the right */
+.friend-actions {
+    display: flex;
+    gap: 12px;
+    align-items: right;
+}
 /* The 'X' button on the list item */
 .remove-x {
     background: none;
@@ -230,6 +236,25 @@ button {
     padding: 0 10px;
     transition: color 0.2s;
     line-height: 1; /* Stops the font from adding extra vertical space */
+}
+.remove-x {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    
+    /* The Nudge */
+    transform: translateY(4px); /* Adjust this value (1px, 2px, or 3px) until it looks perfect */
+    
+    background: none;
+    border: none;
+    font-size: 28px;
+    line-height: 1 !important;
+    cursor: pointer;
+    color: #888;
 }
 
 .remove-x:hover {
