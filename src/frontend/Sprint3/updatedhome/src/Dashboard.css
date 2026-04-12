@@ -266,16 +266,9 @@ button:focus-visible {
   font-family: 'Antic Didone';
 }
 
+/* Desktop nav buttons removed — all nav lives in hamburger menu */
 .nav-buttons {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  gap: 15px;
-}
-
-
-.nav-buttons button:hover {
-  transform: translateY(-2px);
+  display: none;
 }
 
 /* Gold Divider */
@@ -383,12 +376,13 @@ button:focus-visible {
   animation: spinWheel 2s ease-out;
 }
 
-/* Hide mobile menu by default */
+/* Hamburger menu — always visible */
 .mobile-menu {
-  display: none;
+  display: block;
   position: relative;
-  justify-self: end; 
+  justify-self: end;
   max-height: 34px;
+  grid-column: 3;
 }
 
 /* Hamburger button */
@@ -518,10 +512,6 @@ button:focus-visible {
     display: none;
   }
 
-  .mobile-menu {
-    display: block;
-  }
-
   .profile {
     gap: 10px;
   }
@@ -545,4 +535,378 @@ button:focus-visible {
   button {
     padding: 9px 16px;
   }
+}
+/* ── ADD TASK MODAL ──────────────────────────────────────────────────────── */
+.add-task-trigger {
+  background: #f5e6c8;
+  color: #555;
+  font-weight: 600;
+  border: 3px dashed #aaa;
+  cursor: pointer;
+}
+
+.add-task-trigger:hover {
+  background: #f3d9a3;
+  border-color: #888;
+}
+
+.add-task-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.add-task-modal {
+  background: #fff;
+  border-radius: 18px;
+  padding: 2rem 2.2rem;
+  max-width: 480px;
+  width: 92%;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+  position: relative;
+}
+
+.add-task-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #888;
+  cursor: pointer;
+  padding: 4px 8px;
+  box-shadow: none;
+  line-height: 1;
+}
+
+.add-task-close:hover {
+  color: #333;
+}
+
+.atm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.atm-label {
+  font-size: 0.97rem;
+  font-weight: 700;
+  color: #222;
+}
+
+.atm-required {
+  font-weight: 400;
+  color: #555;
+}
+
+.atm-input {
+  border: 1.5px solid #ccc;
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.97rem;
+  outline: none;
+  transition: border-color 0.15s;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.atm-input:focus {
+  border-color: #16a34a;
+}
+
+.atm-input-error {
+  border-color: #dc2626 !important;
+}
+
+.atm-error-msg {
+  color: #dc2626;
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+/* DEADLINE ROW */
+.atm-deadline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atm-colon {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #333;
+  line-height: 1;
+}
+
+.atm-picker-btn {
+  background: #f0fdf4;
+  border: 1.5px solid #16a34a;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #166534;
+  cursor: pointer;
+  min-width: 56px;
+  text-align: center;
+  transition: background 0.15s;
+  box-shadow: none;
+}
+
+.atm-picker-btn:hover {
+  background: #dcfce7;
+}
+
+.atm-ampm-btn {
+  min-width: 64px;
+}
+
+/* ENERGY / EFFORT */
+.atm-energy-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.atm-energy-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+  background: #f9fafb;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #555;
+  transition: all 0.15s;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+
+.atm-energy-btn:hover {
+  border-color: #16a34a;
+  color: #16a34a;
+}
+
+.atm-energy-btn.selected {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.atm-energy-labels {
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  gap: 10px;
+  font-size: 0.72rem;
+  color: #777;
+  margin-top: 2px;
+}
+
+.atm-energy-label-left {
+  grid-column: 1;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.atm-energy-label-right {
+  grid-column: 5;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.atm-energy-label-spacer {
+  display: block;
+}
+
+/* DURATION ROW */
+.atm-duration-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.atm-duration-input {
+  width: 100px;
+  flex-shrink: 0;
+}
+
+.atm-unit-btn {
+  min-width: 90px;
+}
+
+/* SUBMIT */
+.atm-submit-btn {
+  background: #166534;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.8rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.2s;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.atm-submit-btn:hover {
+  background: #14532d;
+}
+
+/* ── SCROLL PICKER POPOVER ───────────────────────────────────────────────── */
+.wheel-popover-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+}
+
+.wheel-popover {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  min-width: 140px;
+}
+
+.wheel-popover-done {
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+
+.wheel-popover-done:hover {
+  background: #15803d;
+}
+
+.scroll-picker-wrapper {
+  position: relative;
+  width: 120px;
+}
+
+.scroll-picker {
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  position: relative;
+}
+
+.scroll-picker::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-picker-pad {
+  flex-shrink: 0;
+}
+
+.scroll-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #aaa;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: color 0.1s, font-size 0.1s;
+  user-select: none;
+}
+
+.scroll-picker-item.active {
+  color: #166534;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.scroll-picker-highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: rgba(22, 101, 52, 0.08);
+  border-top: 2px solid #16a34a;
+  border-bottom: 2px solid #16a34a;
+  border-radius: 6px;
+}
+
+/* ── TASK ROW (edit + delete) ────────────────────────────────────────────── */
+.task-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: default;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.task-title-clickable {
+  flex: 1;
+  text-align: left;
+  cursor: pointer;
+  font-weight: bold;
+  color: inherit;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 0;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+
+.task-title-clickable:hover {
+  color: #92400e;
+  text-decoration: underline;
+}
+
+.task-delete-btn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #888;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 50%;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+.task-delete-btn:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #c00;
 }
