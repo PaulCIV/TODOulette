@@ -414,6 +414,7 @@ export default function Dashboard({ users }) {
   const [editingTask, setEditingTask] = useState(null); // task object being edited
   const [cyclingIndex, setCyclingIndex] = useState(null); // index highlighted during spin animation
   const cycleIntervalRef = useRef(null);
+  const taskElemsRef = useRef([]); // refs to each rendered task div
   const [showHelp, setShowHelp] = useState(false);
 
   // Intake form state
@@ -671,7 +672,6 @@ export default function Dashboard({ users }) {
       const chosenTask = data.task;
       setTimeout(() => {
         clearTimeout(cycleIntervalRef.current);
-        setCyclingIndex(null);
         setSpinning(false);
         const currentTasks = tasksRef.current;
         // Weekly tasks may be returned as a plain string or object; normalise both
@@ -683,8 +683,11 @@ export default function Dashboard({ users }) {
               (task) => task.title?.trim().toLowerCase() === chosenTitle.trim().toLowerCase()
             )
           : currentTasks.findIndex((task) => task.id === chosenTask.id);
+        // Land the arrow on the chosen task, then clear it after 2s
+        setCyclingIndex(index);
         setSelectedIndex(index);
         try { playWinSound(); } catch (e) {}
+        setTimeout(() => setCyclingIndex(null), 2000);
       }, 2000);
     } catch (error) {
       clearTimeout(cycleIntervalRef.current);
@@ -838,7 +841,7 @@ export default function Dashboard({ users }) {
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/")}>PROFILE</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/")}>SHOP</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/vent/")}>VENT</button>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/tutor/")}>TUTOR</button>
+            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/tutorStudentView/")}>TUTOR</button>
           </div>
         </div>
       </header>
@@ -983,16 +986,21 @@ export default function Dashboard({ users }) {
           </div>
         ) : (
           <div className="tasks-with-arrow">
-            {cyclingIndex !== null && tasks.length >= 2 && (
-              <div
-                className="spin-arrow"
-                style={{ top: `${cyclingIndex * 52 + 16}px` }}
-              />
-            )}
+            {cyclingIndex !== null && tasks.length >= 2 && (() => {
+              const el = taskElemsRef.current[cyclingIndex];
+              const top = el ? el.offsetTop + el.offsetHeight / 2 - 10 : 0;
+              return (
+                <div
+                  className="spin-arrow"
+                  style={{ top: `${top}px` }}
+                />
+              );
+            })()}
             <div className="tasks">
             {tasks.map((task, index) => (
               <div
                 key={task.id}
+                ref={(el) => { taskElemsRef.current[index] = el; }}
                 className={
                   "task task-row " +
                   (selectedIndex === index ? "selected " : "") +
