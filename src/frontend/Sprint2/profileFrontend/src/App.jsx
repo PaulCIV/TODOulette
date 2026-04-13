@@ -262,12 +262,14 @@ export default function ProfileSettings() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const [userRes, coinsRes] = await Promise.all([
+        const [userRes, coinsRes, items] = await Promise.all([
           fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
           fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/fetch_items.php"),
         ]);
         const userData = await userRes.json();
         const coinData = await coinsRes.json();
+        const itemsData = await items.json();
         if (!userData.success) {
           window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
           return;
@@ -275,7 +277,12 @@ export default function ProfileSettings() {
         setUser(userData.data.username);
         setAvatarPath("/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path);
         if (coinData.success) setCoins(coinData.coins);
-
+        if (itemsData.success) {
+          setOwnedGames(["roulette"]);  // default game is always owned
+          if (itemsData.items.cards) setOwnedGames((prev) => [...prev, "cards"]);
+          if (itemsData.items.dice) setOwnedGames((prev) => [...prev, "dice"]);
+          if (itemsData.items.active) setActiveGame(itemsData.items.active);
+        }
         // Set active game from user data if available
         if (userData.data.active_game) setActiveGame(userData.data.active_game);
         // Set owned games from user data if available

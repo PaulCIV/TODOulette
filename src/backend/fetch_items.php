@@ -22,10 +22,18 @@ try {
     $stmt->execute();
     $result = $stmt->get_result();
 
-    $items = ["cards" => false, "dice" => false];
+    $items = ["cards" => false, "dice" => false, "active" => 0];
     while ($row = $result->fetch_assoc()) {
         if ($row["item_id"] == 5)      $items["cards"] = true;
         else if ($row["item_id"] == 6) $items["dice"]  = true;
+    }
+
+    $stmt = $conn->prepare("SELECT active_game FROM users WHERE id = ?");
+    $stmt->bind_param("i", $user_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    if ($row = $result->fetch_assoc()) {
+        $items["active"] = $row["active_game"];
     }
 
     json_out(["success" => true, "items" => $items]);
