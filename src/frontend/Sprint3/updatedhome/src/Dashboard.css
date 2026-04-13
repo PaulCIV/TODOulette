@@ -259,11 +259,11 @@ button:focus-visible {
 }
 
 .part1 {
-  font-family: 'Archivo';
+  font-family: 'Archivo', sans-serif;
 }
 
 .part2 {
-  font-family: 'Antic Didone';
+  font-family: 'Antic Didone', serif;
 }
 
 /* Desktop nav buttons removed — all nav lives in hamburger menu */

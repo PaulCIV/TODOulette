@@ -55,6 +55,7 @@ button:focus-visible {
 .profile-page {
   min-height: 100vh;
   color: #fff;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -114,6 +115,11 @@ button:focus-visible {
   box-shadow: none;
   display: inline-flex;
   line-height: 1;
+}
+
+.tasks-header {
+  width: 100%;
+  text-align: center;
 }
 
 .tasks-title {

@@ -336,7 +336,7 @@ export default function ProfileSettings() {
         <ChangeAvatar
           user={user}
           onAvatarChange={(url) => {
-            setUser((prev) => ({ ...prev, profile_picture: url }));
+            setAvatarPath(url);  {/* ← avatarPath is already separate state, just update that */}
             const stored = JSON.parse(localStorage.getItem("user"));
             if (stored) { stored.profile_picture = url; localStorage.setItem("user", JSON.stringify(stored)); }
           }}
@@ -344,11 +344,11 @@ export default function ProfileSettings() {
 
         {/* Right: Settings stack */}
         <div className="profile-right">
-          <ChangeUsername onUsernameChange={(newName) => {
-            setUser((prev) => ({ ...prev, username: newName }));
-            const stored = JSON.parse(localStorage.getItem("user"));
-            if (stored) { stored.username = newName; localStorage.setItem("user", JSON.stringify(stored)); }
-          }} />
+        <ChangeUsername onUsernameChange={(newName) => {
+          setUser(newName);  {/* ← just set the string directly */}
+          const stored = JSON.parse(localStorage.getItem("user"));
+          if (stored) { stored.username = newName; localStorage.setItem("user", JSON.stringify(stored)); }
+        }} />
           <ChangePassword />
           <ActiveGameSelector
             ownedGames={ownedGames}
