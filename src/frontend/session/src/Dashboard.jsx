@@ -6,6 +6,8 @@ import Pusher from 'pusher-js';
 export default function SessionPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const sessionId = urlParams.get('id');
+  const pusherRef = useRef(null);
+  const pusherSubscribed = useRef(false);
 
   // Existing State
   const [tasks, setTasks] = useState([]);
@@ -50,6 +52,11 @@ export default function SessionPage() {
           if (sessionData.session.status === 'active') {
              setSessionStatus("active");
              // If game is already active, trigger first spin if needed
+            if (sessionData.session.current_task_id) {
+              const idx = sessionData.tasks.findIndex(t => t.id === sessionData.session.current_task_id);
+              setSelectedIndex(idx);
+              setIsLocked(false); // Or check time remaining
+            }
           }
         }
       } catch (e) { console.error("Load error", e); }
@@ -57,33 +64,55 @@ export default function SessionPage() {
     fetchSession();
   }, [sessionId]);
 
-  // 2. Pusher Real-time Integration
   useEffect(() => {
-    if (!userId || !sessionId) return;
+  console.log("Pusher Library Object:", Pusher);
 
-    const pusher = new Pusher('c592b4996a488dcbe02a', { cluster: 'us2' });
-    const channel = pusher.subscribe(`session-${sessionId}`);
+  console.log("user id: ", userId);
+  console.log("session id: ", sessionId);
+  console.log("subscribed to socket: ", pusherSubscribed.current);
+  if (!userId || !sessionId || pusherSubscribed.current) return;
 
-    channel.bind('player-joined', () => {
-      setSessionStatus("active");
-      // Trigger the first spin via backend
-      fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
-        method: "POST", 
-        body: new URLSearchParams({ session_id: sessionId })
-      });
+  //debug stuff
+  Pusher.logToConsole=true;
+  // Initialize Pusher only once
+  if (!pusherRef.current) {
+    pusherRef.current = new Pusher('c592b4996a488dcbe02a', { 
+      cluster: 'us2',
+      forceTLS: true 
     });
+  }
 
-    channel.bind('new-task', (data) => {
+  const channel = pusherRef.current.subscribe(`session-${sessionId}`);
+
+  pusherSubscribed.current = true;
+  console.log(`Subscribed to: session-${sessionId}`);
+
+  channel.bind('player-joined', (data) => {
+    console.log("Pusher Event Caught: player-joined", data);
+    setSessionStatus("active");
+
+    setTimeout(() => {
+        fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
+            method: "POST", 
+            body: new URLSearchParams({ session_id: sessionId })
+        });
+    }, 5000); // 5 sec delay before first spin to not screw with other player loading
+  });
+
+  channel.bind('new-task', (data) => {
       setSpinning(true);
       setSelectedIndex(null);
       
-      // Animation delay
       setTimeout(() => {
         setSpinning(false);
-        const idx = tasks.findIndex(t => t.id === data.task_id);
-        setSelectedIndex(idx);
+        // Using the functional updater for setTasks or searching tasks list logic here
+        // If tasks are static for the session, this findIndex works:
+        setTasks(prevTasks => {
+            const idx = prevTasks.findIndex(t => t.id === data.task_id);
+            setSelectedIndex(idx);
+            return prevTasks;
+        });
         
-        // Handle the 1-minute lock
         const now = Math.floor(Date.now() / 1000);
         const delay = (data.unlock_at - now) * 1000;
         setIsLocked(true);
@@ -91,20 +120,33 @@ export default function SessionPage() {
       }, 2000);
     });
 
-    channel.bind('score-update', (data) => {
+  channel.bind('score-update', (data) => {
       setScores(prev => ({
         me: data.player_id === userId ? prev.me + 1 : prev.me,
         opponent: data.player_id !== userId ? prev.opponent + 1 : prev.opponent
       }));
-      // Request next spin
-      fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
-        method: "POST", 
-        body: new URLSearchParams({ session_id: sessionId })
-      });
+      
+
+      console.log("Task im checking: ", tasks, "Task to delete: ", data.task_id, "Tasks after: ", tasks.filter(t => t.id !== data.task_id));
+      // 2. REMOVE the task from the local list
+      setTasks(prevTasks => prevTasks.filter(t => t.id !== String(data.task_id)));
+  
+      // 3. Reset the wheel/selection for the next round
+      setSelectedIndex(null);
+      setIsLocked(true);
+
+      // Trigger next spin only on one of them to avoid double spins
+      if (data.player_id === userId) {
+        fetch("/CSE442/2026-Spring/cse-442k/backend/session_spin.php", {
+          method: "POST", 
+          body: new URLSearchParams({ session_id: sessionId })
+        });
+      }
     });
 
-    channel.bind('incoming-msg', (data) => {
-      setMessages(prev => [...prev, data]);
+    channel.bind('game-over', (data) => {
+      setWinner(data.winner_id === userId ? "You" : "Opponent");
+      setSessionStatus("finished");
     });
 
     channel.bind('opponent-quit', (data) => {
@@ -112,26 +154,44 @@ export default function SessionPage() {
       setSessionStatus("finished");
     });
 
-    // Handle Disconnects
     const handleQuit = () => {
       navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
     };
     window.addEventListener("beforeunload", handleQuit);
 
-    return () => {
-      window.removeEventListener("beforeunload", handleQuit);
-      pusher.unsubscribe(`session-${sessionId}`);
-    };
-  }, [userId, sessionId, tasks]);
-
-  const completeTask = async (index) => {
-    if (isLocked || selectedIndex !== index) return;
-    
-    await fetch("/CSE442/2026-Spring/cse-442k/backend/session_complete_task.php", {
-      method: "POST",
-      body: new URLSearchParams({ session_id: sessionId })
-    });
+  return () => {
+    console.log("Cleaning up Pusher...");
+    window.removeEventListener("beforeunload", handleQuit);
+    channel.unbind_all();
+    pusherRef.current.unsubscribe(`session-${sessionId}`);
+    pusherSubscribed.current = false;
   };
+}, [userId, sessionId]); // DON'T put sessionStatus here, or it will unsubscribe the moment it works
+
+  useEffect(() => {
+    if (sessionStatus !== "finished") return;
+    setTimeout(() => {
+          window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home";
+          return;
+    }, 5000); // 5 sec delay before first spin to not screw with other player loading
+  }, [sessionStatus]);
+
+const [shakeIndex, setShakeIndex] = useState(null);
+
+const completeTask = async (index) => {
+  // If user clicks a locked task OR the wrong task
+  if (isLocked || selectedIndex !== index) {
+    setShakeIndex(index);
+    setTimeout(() => setShakeIndex(null), 500); // Reset after animation
+    return;
+  }
+  
+  // If valid, proceed with backend call
+  await fetch("/CSE442/2026-Spring/cse-442k/backend/session_complete_task.php", {
+    method: "POST",
+    body: new URLSearchParams({ session_id: sessionId })
+  });
+};
 
   const sendChat = () => {
     if (!currentMsg.trim()) return;
@@ -152,8 +212,15 @@ export default function SessionPage() {
       
       {sessionStatus === "finished" && (
         <div className="overlay">
-          <h1>Game Over! {winner} Wins!</h1>
-          <button onClick={() => window.location.href="/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/"}>Return Home</button>
+          <div className="modal-box">
+          <h1>Game Over!</h1>
+          <p style={{color: '#000000', fontSize: '1.5rem', marginBottom: '10px'}}>
+            {winner} {winner === "You" ? "Win" : "Wins"}!
+          </p>
+          <p style={{color: '#000000', fontStyle: 'italic'}}>
+            You will now be redirected to the homepage...
+          </p>
+          </div>
         </div>
       )}
 
@@ -168,38 +235,31 @@ export default function SessionPage() {
         <h1 className="logo"><span className="part1">Todo</span><span className="part2">ulette</span></h1>
       </header>
 
-      <div className="session-layout">
-        <div className="game-container">
+      <div className="dashboard">
+        <div>
           <div className="roulette">
             <img src={wheel} alt="Wheel" className={`wheel-image ${spinning ? "spinning" : ""}`} />
           </div>
+
+        </div>
 
           <div className="tasks">
             {tasks.map((task, index) => (
               <button
                 key={task.id}
-                className={`task ${selectedIndex === index ? "selected" : ""} ${isLocked ? "locked" : ""}`}
+                className={`task 
+                  ${selectedIndex === index ? "selected" : ""} 
+                  ${isLocked ? "locked" : ""} 
+                  ${shakeIndex === index ? "task-shake" : ""}`
+                }
                 onClick={() => completeTask(index)}
-                disabled={isLocked || selectedIndex !== index}
+    // Note: We removed the 'disabled' attribute so the click event actually fires 
+    // to trigger the shake animation, even when locked.
               >
-                {task.title}
-              </button>
-            ))}
+    {task.title}
+  </button>
+))}
           </div>
-        </div>
-
-        <div className="chat-box">
-          <h3>Live Chat</h3>
-          <div className="messages">
-            {messages.map((m, i) => (
-              <div key={i}><b>{m.username}:</b> {m.message}</div>
-            ))}
-          </div>
-          <div className="chat-input">
-            <input value={currentMsg} onChange={(e) => setCurrentMsg(e.target.value)} placeholder="Type a message..." />
-            <button onClick={sendChat}>Send</button>
-          </div>
-        </div>
       </div>
     </div>
   );

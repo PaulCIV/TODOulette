@@ -16,7 +16,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 
 $user_id = require_auth($conn);
 
-$stmt = $conn->prepare("SELECT username, completed_task_count, pfp_path, form_id FROM users WHERE id = ?");
+$stmt = $conn->prepare("SELECT id, username, completed_task_count, pfp_path, form_id FROM users WHERE id = ?");
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $result = $stmt->get_result();

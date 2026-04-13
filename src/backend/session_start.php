@@ -76,7 +76,8 @@ if ($stmt->num_rows === 0) {
 }
 
 try {
-  $result = $conn->query("SELECT id FROM session_tasks ORDER BY RAND() LIMIT 10");
+  //$result = $conn->query("SELECT id FROM session_tasks ORDER BY RAND() LIMIT 9");
+  $result = $conn->query("SELECT id FROM session_tasks ORDER BY RAND() LIMIT 3");
   $task_ids = [];
   while ($row = $result->fetch_assoc()) {
     $task_ids[] = $row['id'];

@@ -14,8 +14,31 @@ $row = $stmt->get_result()->fetch_assoc();
 $pool = json_decode($row['task_pool']);
 
 if (empty($pool)) {
-    triggerPusher("session-$session_id", 'game-over', ["winner" => "determined_by_score"]);
-    exit;
+  $stmt = $conn->prepare("
+        SELECT 
+            CASE 
+                WHEN user1_score > user2_score THEN user1_id
+                WHEN user2_score > user1_score THEN user2_id
+                ELSE 0 
+            END AS winner_id
+        FROM sessions 
+        WHERE id = ?
+    ");
+  $stmt->bind_param("i", $session_id);
+  $stmt->execute();
+  $result = $stmt->get_result()->fetch_assoc();
+  $winner_id = $result['winner_id'];
+
+    // Update the session status to 'finished' in the DB so snoopers can't keep playing
+  $updateStmt = $conn->prepare("UPDATE sessions SET status = 'finished' WHERE id = ?");
+  $updateStmt->bind_param("i", $session_id);
+  $updateStmt->execute();
+
+  triggerPusher("session-$session_id", 'game-over', [
+    "winner_id" => $winner_id,
+    "note" => ($winner_id == 0) ? "It's a draw!" : "We have a winner"
+  ]);
+  exit;
 }
 
 $next_index = array_rand($pool);

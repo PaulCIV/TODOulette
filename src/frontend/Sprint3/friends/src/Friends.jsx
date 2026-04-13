@@ -63,7 +63,7 @@ const handleInvite = async (friendId) => {
 
             if (data.success) {
                 // Redirect to the session page we just created
-                window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/sprint2/session/?id=${data.session_id}`;
+                window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/session/?id=${data.session_id}`;
             } else {
                 setIsError(true);
                 setStatusMessage(data.error || "Failed to create session");
@@ -92,7 +92,7 @@ const handleInvite = async (friendId) => {
         if (data.success) {
             // 2. Only redirect once the backend confirms status is 'active'
             // and the Pusher 'player-joined' event has been fired to User 1
-            window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/sprint2/session/?id=${sessionId}`;
+            window.location.href = `/CSE442/2026-Spring/cse-442k/frontend/session/?id=${sessionId}`;
         } else {
             setIsError(true);
             setStatusMessage(data.error || "Could not join session.");
