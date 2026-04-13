@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import wheel from "./assets/roulette wheel.png";
+import cards from "./assets/cards.svg";
 import "./Dashboard.css";
 
 // ── SCROLL WHEEL PICKER ───────────────────────────────────────────────────────
