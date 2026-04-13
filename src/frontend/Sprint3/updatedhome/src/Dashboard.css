@@ -532,6 +532,13 @@ button:focus-visible {
     top: 2px;
   }
 
+  .tasks-with-arrow {
+    justify-content: center;
+    max-width: 400px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
   button {
     padding: 9px 16px;
   }

@@ -840,7 +840,7 @@ export default function Dashboard({ users }) {
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/friends/")}>FRIENDS</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/")}>PROFILE</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/")}>SHOP</button>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/vent/")}>VENT</button>
+            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/vent/")}>VENT</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/tutorStudentView/")}>TUTOR</button>
           </div>
         </div>
