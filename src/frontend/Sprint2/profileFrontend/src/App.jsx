@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from "react";
 import avatar from "/default_avatar.png";
 import "./App.css";
@@ -40,7 +41,7 @@ function ChangeUsername({ onUsernameChange }) {
         setTimeout(() => setSuccess(""), 4000);
         setNewUsername(""); setConfirmUsername("");
       }
-    } catch (err) {
+    } catch {
       setError("Server error");
     }
   };
@@ -90,7 +91,7 @@ function ChangePassword() {
         setTimeout(() => setSuccess(""), 4000);
         setOldPassword(""); setNewPassword(""); setConfirmPassword("");
       }
-    } catch (err) {
+    } catch {
       setError("Server error");
     }
   };
@@ -131,7 +132,7 @@ function ChangeAvatar({ user, onAvatarChange }) {
         method: "POST", credentials: "include",
       });
       window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/landing/";
-    } catch (err) { console.error("Logout failed"); }
+    } catch { console.error("Logout failed"); }
   };
 
   const handleFileChange = async (e) => {
@@ -156,7 +157,7 @@ function ChangeAvatar({ user, onAvatarChange }) {
         stored.profile_picture = fullUrl;
         localStorage.setItem("user", JSON.stringify(stored));
       }
-    } catch (err) { setError("Server error"); }
+    } catch { setError("Server error"); }
   };
 
   return (
@@ -204,7 +205,7 @@ function ActiveGameSelector({ ownedGames, activeGame, onGameChange }) {
         setSuccess(`${gameKey.charAt(0).toUpperCase() + gameKey.slice(1)} is now your active game!`);
         setTimeout(() => setSuccess(""), 3000);
       }
-    } catch (err) {
+    } catch {
       console.error("Failed to set active game");
     } finally {
       setSaving(false);
@@ -251,43 +252,36 @@ function ActiveGameSelector({ ownedGames, activeGame, onGameChange }) {
 // ── MAIN PAGE ─────────────────────────────────────────────────────────────────
 export default function ProfileSettings() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [coins, setCoins] = useState(0);
+  const [avatarPath, setAvatarPath] = useState("");
+  const [user, setUser] = useState(null);
   const [ownedGames, setOwnedGames] = useState(["roulette"]);
   const [activeGame, setActiveGame] = useState("roulette");
+
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php");
-        const data = await response.json();
-        if (!response.ok || !data.success) {
+        const [userRes, coinsRes] = await Promise.all([
+          fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
+          fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php"),
+        ]);
+        const userData = await userRes.json();
+        const coinData = await coinsRes.json();
+        if (!userData.success) {
           window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/login";
           return;
         }
-        const userData = {
-          username: data.data.username,
-          profile_picture: "/CSE442/2026-Spring/cse-442k/pfp_uploads/" + data.data.pfp_path,
-        };
-        setUser(userData);
-        localStorage.setItem("user", JSON.stringify(userData));
+        setUser(userData.data.username);
+        setAvatarPath("/CSE442/2026-Spring/cse-442k/pfp_uploads/" + userData.data.pfp_path);
+        if (coinData.success) setCoins(coinData.coins);
 
         // Set active game from user data if available
-        if (data.data.active_game) setActiveGame(data.data.active_game);
+        if (userData.data.active_game) setActiveGame(userData.data.active_game);
         // Set owned games from user data if available
-        if (data.data.owned_games) setOwnedGames(data.data.owned_games);
-      } catch (err) { console.error("Failed to fetch user info"); }
+        if (userData.data.owned_games) setOwnedGames(userData.data.owned_games);
+      } catch { console.error("Failed to fetch user info"); }
     };
-
-    const fetchCoins = async () => {
-      try {
-        const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php");
-        const data = await response.json();
-        if (data.success) setCoins(data.coins);
-      } catch (error) { console.error("Error fetching coins:", error); }
-    };
-
-    fetchCoins();
     fetchUser();
   }, []);
 
@@ -296,26 +290,26 @@ export default function ProfileSettings() {
       {/* ── NAVBAR ── */}
       <header className="navbar">
         <div className="profile">
-          <div className="avatar"
+          <div
+            className="avatar"
             style={{
-              backgroundImage: user?.profile_picture ? `url(${user.profile_picture})` : undefined,
-              backgroundSize: "cover", backgroundPosition: "center",
+              backgroundImage: avatarPath ? `url(${avatarPath})` : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
             }}
-          />
+          ></div>
           <div className="userblock">
-            <div className="username">{user?.username}</div>
+            <div className="username">{user}</div>
             <div className="coins">
-              <span className="coindot" />
+              <span className="coindot"></span>
               {coins}
             </div>
           </div>
         </div>
-
         <h1 className="logo">
           <span className="part1">Todo</span>
           <span className="part2">ulette</span>
         </h1>
-
         <div className="mobile-menu">
           <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <div className={"dropdown " + (menuOpen ? "open" : "")}>
@@ -332,9 +326,8 @@ export default function ProfileSettings() {
       <div className="divider" />
 
       {/* ── PAGE HEADING ── */}
-      <div className="page-heading">
-        <h2 className="page-title">PROFILE SETTINGS</h2>
-        <div className="page-title-rule" />
+      <div className="tasks-header">
+        <h2 className="tasks-title">PROFILE SETTINGS</h2>
       </div>
 
       {/* ── CONTENT ── */}
