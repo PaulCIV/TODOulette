@@ -22,8 +22,6 @@ export default function SessionPage() {
   const [sessionStatus, setSessionStatus] = useState("waiting"); // waiting, active, finished
   const [isLocked, setIsLocked] = useState(true);
   const [scores, setScores] = useState({ me: 0, opponent: 0 });
-  const [messages, setMessages] = useState([]);
-  const [currentMsg, setCurrentMsg] = useState("");
   const [winner, setWinner] = useState(null);
 
   // 1. Initial Data Fetch & Verification
@@ -154,6 +152,13 @@ export default function SessionPage() {
       setSessionStatus("finished");
     });
 
+
+    // C. Add this inside your existing Pusher useEffect channel binding section:
+    channel.bind('incoming-msg', (data) => {
+      // data contains: username, message, user_id, timestamp
+      setMessages(prev => [...prev, data]);
+    });
+
     const handleQuit = () => {
       navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
     };
@@ -193,14 +198,46 @@ const completeTask = async (index) => {
   });
 };
 
-  const sendChat = () => {
-    if (!currentMsg.trim()) return;
-    fetch("/CSE442/2026-Spring/cse-442k/backend/send_chat.php", {
-      method: "POST",
-      body: new URLSearchParams({ session_id: sessionId, message: currentMsg, username: user })
-    });
-    setCurrentMsg("");
+// ... existing imports
+const chatEndRef = useRef(null);
+
+// Inside SessionPage component:
+const [messages, setMessages] = useState([]);
+const [currentMsg, setCurrentMsg] = useState("");
+
+// A. Initial Chat Fetch
+useEffect(() => {
+  const loadChat = async () => {
+    const res = await fetch(`/CSE442/2026-Spring/cse-442k/backend/session_get_chat.php?session_id=${sessionId}`);
+    const data = await res.json();
+    if (data.success) setMessages(data.messages);
   };
+  if (sessionId) loadChat();
+}, [sessionId]);
+
+// B. Auto-scroll to bottom when new messages arrive
+useEffect(() => {
+  chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
+
+
+// D. Corrected sendChat to match your new backend filename
+const sendChat = async (e) => {
+  if (e) e.preventDefault();
+  if (!currentMsg.trim()) return;
+
+  await fetch("/CSE442/2026-Spring/cse-442k/backend/session_send_chat.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ 
+      session_id: sessionId, 
+      message: currentMsg 
+    })
+  });
+  setCurrentMsg("");
+};
+
+
 
   if (!user) return null;
 
@@ -256,9 +293,33 @@ const completeTask = async (index) => {
     // Note: We removed the 'disabled' attribute so the click event actually fires 
     // to trigger the shake animation, even when locked.
               >
-    {task.title}
-  </button>
-))}
+              {task.title}
+            </button>
+          ))}
+          </div>
+          <div className="chat-container">
+          <div className="chat-messages">
+            {messages.map((msg, idx) => (
+              <div key={idx} className={`message-wrapper ${msg.user_id == userId ? "me" : "them"}`}>
+                <span className="msg-user">{msg.username}</span>
+                <div className="message-bubble">
+                  {msg.message}
+                  <span className="msg-time">{msg.time}</span>
+                </div>
+              </div>
+            ))}
+            <div ref={chatEndRef} />
+          </div>
+          
+          <form className="chat-input" onSubmit={sendChat}>
+            <input 
+              type="text" 
+              placeholder="Type a message..." 
+              value={currentMsg}
+              onChange={(e) => setCurrentMsg(e.target.value)}
+            />
+            <button type="submit">Send</button>
+          </form>
           </div>
       </div>
     </div>
