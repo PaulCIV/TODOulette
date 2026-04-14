@@ -1,0 +1,110 @@
+/* Background + overall layout */
+.appShell{
+    min-height:100vh;
+    background: radial-gradient(1200px 700px at 50% 0%, #1e5b3e 0%, #0b2a1d 55%, #071b13 100%);
+    color:#fff;
+  }
+  
+  /* Top bar */
+  .topbar{
+    height:110px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 22px;
+  }
+  
+  .topbarLeft{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    min-width:260px;
+  }
+  
+  .avatar{
+    width:54px;
+    height:54px;
+    border-radius:50%;
+    background: linear-gradient(#e8e8e8, #bfbfbf);
+    box-shadow: 0 10px 18px rgba(0,0,0,.35) inset, 0 6px 16px rgba(0,0,0,.35);
+  }
+  
+  .userBlock{ line-height:1.05; }
+  .username{ font-weight:800; letter-spacing:.5px; }
+  .coinsRow{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+  .coinsValue{ font-weight:900; }
+  .coinIcon{
+    width:18px; height:18px; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #ffeaa3, #d8a400);
+    box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  }
+  
+  .devSelect{
+    margin-left:8px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.22);
+    color:#fff;
+    border-radius:10px;
+    padding:6px 10px;
+  }
+  
+  /* Center title */
+  .title{
+    font-size:56px;
+    font-weight:300;
+    letter-spacing:1px;
+    opacity:.95;
+    text-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
+  
+  /* Right nav */
+  .topbarRight{
+    display:flex;
+    gap:14px;
+    min-width:260px;
+    justify-content:flex-end;
+  }
+  
+  .pillBtn{
+    border:none;
+    cursor:pointer;
+    padding:10px 18px;
+    border-radius:999px;
+    font-weight:900;
+    letter-spacing:.6px;
+    background: linear-gradient(#f6e6bf, #d4b26e);
+    box-shadow: 0 10px 18px rgba(0,0,0,.35);
+  }
+  
+  .pillBtn.active{
+    filter: brightness(1.05);
+    outline: 2px solid rgba(255,255,255,.25);
+  }
+  
+  /* Main page container */
+  .page{
+    padding: 18px 22px 42px;
+    display:flex;
+    justify-content:center;
+  }
+  
+  /* Responsive: mobile */
+  @media (max-width: 820px){
+    .topbar{
+      height:auto;
+      flex-direction:column;
+      gap:14px;
+      padding:14px 14px;
+    }
+    .title{
+      font-size:40px;
+    }
+    .topbarLeft, .topbarRight{
+      min-width:unset;
+      width:100%;
+      justify-content:space-between;
+    }
+    .page{
+      padding: 10px 12px 28px;
+    }
+  }
