@@ -116,8 +116,8 @@ button:focus-visible {
 
 .dashboard {
   position: relative;
-  width: 75%;
-  max-width: 1100px;
+  width: 95%;
+  max-width: 1600px;
   padding: 50px;
   background: radial-gradient(circle, #fff8e6, #e8c98c);
   color: black;
@@ -470,94 +470,162 @@ button:focus-visible {
 
 /*chat stuff*/
 .chat-container {
-    width: 300px;
-    height: 500px;
-    background: white;
-    border-radius: 12px;
+    /* Use a fixed width or a solid min-width */
+    min-width: 390px; /* Prevents the squishing you see in the screenshot */
+    flex-shrink: 0;   /* Crucial: prevents flexbox from compressing it */
+    
+    height: 550px;
+    background: radial-gradient(circle, #fff8e6, #e8c98c);
+    border: 3px solid black;
+    border-radius: 20px;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    margin-left: 20px; /* Space from the wheel/tasks */
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    overflow: hidden;
+}
+
+/* Fix the bubbles so long words don't break the layout */
+.message-bubble {
+    padding: 10px 15px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    border: 2px solid black;
+    max-width: 90%;
+    
+    /* These three lines prevent long text from stretching the box */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap; 
+    
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Bubbles styled like smaller versions of your .task items */
+.message-bubble {
+    padding: 10px 15px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    border: 2px solid black;
+    max-width: 90%;
+    word-wrap: break-word;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* "Me" messages match the "Selected Task" gold */
+.me {
+    align-self: flex-end;
+}
+.me .message-bubble {
+    background: #fde68a;
+    border-color: #92400e;
+    color: #92400e;
+}
+.me .msg-user {
+    text-align: right;
+}
+
+/* "Them" messages match the standard task cream color */
+.them {
+    align-self: flex-start;
+}
+.them .message-bubble {
+    background: #f5e6c8;
+    color: black;
 }
 
 .chat-messages {
     flex: 1;
-    overflow-y: auto;
-    padding: 15px;
+    /* This is the most important line for scrolling */
+    overflow-y: auto !important; 
+    
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
+    
+    /* Prevents the messages from shrinking to 0 height */
+    min-height: 0; 
 }
 
+/* This ensures "Me" stays right and "Them" stays left */
 .message-wrapper {
     display: flex;
     flex-direction: column;
-    max-width: 80%;
+    width: 100%; /* Take full width to allow internal alignment */
 }
 
 .message-wrapper.me {
-    align-self: flex-end;
-    align-items: flex-end;
+    align-items: flex-end; /* Pushes content to the right */
 }
 
 .message-wrapper.them {
-    align-self: flex-start;
-    align-items: flex-start;
-}
-
-.msg-user {
-    font-size: 0.75rem;
-    color: #888;
-    margin-bottom: 2px;
+    align-items: flex-start; /* Pushes content to the left */
 }
 
 .message-bubble {
-    padding: 8px 12px;
-    border-radius: 15px;
-    font-size: 0.9rem;
-    position: relative;
+    padding: 10px 15px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    border: 2px solid black;
+    max-width: 85%; /* Leave some room on the side */
     word-wrap: break-word;
+    white-space: pre-wrap;
 }
 
-.me .message-bubble {
-    background-color: #007bff;
-    color: white;
-    border-bottom-right-radius: 2px;
-}
 
-.them .message-bubble {
-    background-color: #e9e9eb;
-    color: black;
-    border-bottom-left-radius: 2px;
+.msg-user {
+    font-size: 0.7rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    color: #524121;
 }
 
 .msg-time {
     display: block;
-    font-size: 0.65rem;
-    opacity: 0.7;
+    font-size: 0.6rem;
+    opacity: 0.6;
     margin-top: 4px;
-    text-align: right;
 }
 
+/* Input area styled to match your buttons and gold divider */
 .chat-input {
     display: flex;
-    padding: 10px;
-    border-top: 1px solid #eee;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.05);
+    border-top: 2px solid #524121;
+    gap: 10px;
 }
 
 .chat-input input {
     flex: 1;
-    border: 1px solid #ddd;
-    border-radius: 20px;
+    border: 2px solid black;
+    border-radius: 999px;
     padding: 8px 15px;
+    background: #fff8e6;
     outline: none;
+    font-weight: 500;
+}
+
+.chat-input input:focus {
+    border-color: #92400e;
 }
 
 .chat-input button {
-    background: none;
-    border: none;
-    color: #007bff;
-    font-weight: bold;
-    cursor: pointer;
-    margin-left: 10px;
+    /* Uses your specific button gradient */
+    background: linear-gradient(#f3e4c3, #d2b98b);
+    padding: 8px 15px;
+    font-size: 0.8rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.chat-input button:hover {
+    transform: translateY(-1px);
+    background: #f3d9a3;
 }
