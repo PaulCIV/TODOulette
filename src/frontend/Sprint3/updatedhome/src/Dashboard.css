@@ -381,11 +381,7 @@ button:focus-visible {
   100% { transform: rotate(0deg)   translateX(0px);   }
 }
 
-.cards-shuffling {
-  animation: shuffleCards 1.5s ease-in-out;
-}
-
-.wheel-image.spinning {
+.wheel-image.spinning-cards {
   animation: shuffleCards 2s ease-in-out;
 }
 

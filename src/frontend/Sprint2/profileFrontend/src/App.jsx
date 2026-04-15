@@ -282,15 +282,13 @@ export default function ProfileSettings() {
           setOwnedGames(["roulette"]);  // default game is always owned
           if (itemsData.items.cards) setOwnedGames((prev) => [...prev, "cards"]);
           if (itemsData.items.dice) setOwnedGames((prev) => [...prev, "dice"]);
-          if (itemsData.items.active) {
-            const activeId = String(itemsData.items.active);
-            if (activeId === "5") {
-              setActiveGame("cards");
-            } else if (activeId === "6") {
-              setActiveGame("dice");
-            } else {
-              setActiveGame("roulette");
-            }
+          const activeId = String(itemsData.items.active ?? "0");
+          if (activeId === "5") {
+            setActiveGame("cards");
+          } else if (activeId === "6") {
+            setActiveGame("dice");
+          } else {
+            setActiveGame("roulette");
           }
         }
       } catch (_error) { // eslint-disable-line no-unused-vars
