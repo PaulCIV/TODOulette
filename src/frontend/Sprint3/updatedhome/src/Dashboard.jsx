@@ -417,10 +417,12 @@ export default function Dashboard({ users }) {
   const cycleIntervalRef = useRef(null);
   const taskElemsRef = useRef([]); // refs to each rendered task div
   const [showHelp, setShowHelp] = useState(false);
+  const [activeGame, setActiveGame] = useState(0); // 0=roulette, 5=cards, 6=dice
 
   // Intake form state
   const [modalStage, setModalStage] = useState(null);
   const [answers, setAnswers] = useState({});
+  const [deciphering, setDeciphering] = useState(false);
   const [summaryText, setSummaryText] = useState("");
   const [skipWarning, setSkipWarning] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -461,7 +463,19 @@ export default function Dashboard({ users }) {
         setLoading(false);
       }
     };
+    const fetchActiveGame = async () => {
+    try {
+    const res = await fetch("/CSE442/2026-Spring/cse-442k/backend/fetch_items.php");
+    const itemsData = await res.json();
+    if (itemsData.items?.active !== undefined) {
+      setActiveGame(itemsData.items.active);
+    }
+  } catch (error) {
+    console.error("fetchActiveGame error:", error);
+  }
+};
     fetchAllData();
+    fetchActiveGame();
   }, []);
 
   // SWITCH LISTS
@@ -790,6 +804,10 @@ export default function Dashboard({ users }) {
     });
 
     try {
+      setSummaryText("Building summary...");
+      setModalStage("summary");
+      setDeciphering(true);
+
       const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/intake.php", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -798,12 +816,15 @@ export default function Dashboard({ users }) {
       const data = await response.json();
       if (data.success) {
         setSummaryText(buildSummary(data.answers));
-        setModalStage("summary");
       } else {
         console.error("Intake submission failed:", data);
+        setSummaryText("Sorry, we couldn't build your summary.");
       }
+      setDeciphering(false);
     } catch (error) {
       console.error("Intake fetch error:", error);
+      setDeciphering(false);
+      setSummaryText("Sorry, we couldn't build your summary.");
     }
   };
 
@@ -894,7 +915,7 @@ export default function Dashboard({ users }) {
             )}
             {modalStage === "summary" && (
               <>
-                <p className="intake-summary-text">{summaryText}</p>
+                <p className="intake-summary-text">{deciphering ? "Building summary..." : summaryText}</p>
                 <button className="intake-how-btn" onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/about/")}>
                   How does Todoulette work?
                 </button>
@@ -970,7 +991,14 @@ export default function Dashboard({ users }) {
       <div className="dashboard">
         <button className="help-btn" onClick={() => setShowHelp(true)} aria-label="Help">?</button>
         <div className="roulette">
-          <img src={wheel} alt="Wheel" className={"wheel-image " + (spinning ? "spinning" : "")} />
+          <img
+            src={activeGame === 5 ? cards : wheel}
+            alt={activeGame === 5 ? "Cards" : "Wheel"}
+            className={
+              "wheel-image " +
+              (spinning ? (activeGame === 5 ? "spinning-cards" : "spinning") : "")
+            }
+          />
           <button
             className={"spin " + (tasks.length === 0 ? "disabled" : "")}
             onClick={spinWheel}

@@ -196,8 +196,8 @@ function ActiveGameSelector({ ownedGames, activeGame, onGameChange }) {
     try {
       const formData = new FormData();
       formData.append("game", gameKey);
-      const response = await fetch("/CSE442/2026-Spring/cse-442k/profile/set_active_game.php", {
-        method: "POST", credentials: "include", body: formData,
+      const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/set_active_game.php", {
+        method: "POST", credentials: "include", body: new URLSearchParams({ active_game: gameKey }),
       });
       const data = await response.json();
       if (response.ok && data.success) {
@@ -324,7 +324,7 @@ export default function ProfileSettings() {
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/friends/")}>FRIENDS</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/profile/")}>PROFILE</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/shop/")}>SHOP</button>
-            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/vent/")}>VENT</button>
+            <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/vent/")}>VENT</button>
             <button onClick={() => (window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/Sprint3/tutorStudentView/")}>TUTOR</button>
           </div>
         </div>
