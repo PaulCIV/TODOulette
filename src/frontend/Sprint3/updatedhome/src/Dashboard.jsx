@@ -1,7 +1,124 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import wheel from "./assets/roulette wheel.png";
-import cards from "./assets/cards.svg";
 import "./Dashboard.css";
+
+// ── ANIMATED CARD DECK ────────────────────────────────────────────────────────
+const CARD_SUITS = ["♠", "♥", "♦", "♣"];
+const CARD_VALUES = ["A", "K", "Q", "J", "10", "9", "8", "7"];
+
+function CardDeck({ spinning, onAnimationEnd }) {
+  const [phase, setPhase] = useState("idle"); // idle | shuffle | reveal
+  const [pickedCard, setPickedCard] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 1255);
+  const phaseRef = useRef("idle");
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 1255);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const randomCard = () => ({
+    suit: CARD_SUITS[Math.floor(Math.random() * CARD_SUITS.length)],
+    value: CARD_VALUES[Math.floor(Math.random() * CARD_VALUES.length)],
+  });
+
+  useEffect(() => {
+    if (spinning && phaseRef.current === "idle") {
+      phaseRef.current = "shuffle";
+      setPhase("shuffle");
+      setPickedCard(null);
+      // after shuffle, flip a card
+      const t1 = setTimeout(() => {
+        const card = randomCard();
+        setPickedCard(card);
+        phaseRef.current = "reveal";
+        setPhase("reveal");
+        // back to idle after reveal settles
+        const t2 = setTimeout(() => {
+          phaseRef.current = "idle";
+          setPhase("idle");
+          if (onAnimationEnd) onAnimationEnd();
+        }, 900);
+        return () => clearTimeout(t2);
+      }, 1300);
+      return () => clearTimeout(t1);
+    }
+  }, [spinning]);
+
+  const isRed = (suit) => suit === "♥" || suit === "♦";
+
+  // The 5 deck cards in a fan
+  const deckCards = [
+    { rotate: -20, x: -30, y: 10, z: 1 },
+    { rotate: -10, x: -14, y: 4,  z: 2 },
+    { rotate:   0, x:   0, y: 0,  z: 3 },
+    { rotate:  10, x:  14, y: 4,  z: 4 },
+    { rotate:  20, x:  30, y: 10, z: 5 },
+  ];
+
+  // During shuffle, cards fan out — tighter on mobile
+  const shuffleOffsets = isMobile ? [
+    { rotate: -18, x: -24, y: -10 },
+    { rotate:  -8, x: -12, y: -18 },
+    { rotate:   2, x:   0, y: -22 },
+    { rotate:  10, x:  14, y: -16 },
+    { rotate:  20, x:  26, y:  -8 },
+  ] : [
+    { rotate: -22, x: -36, y: -14 },
+    { rotate: -10, x: -18, y: -26 },
+    { rotate:   2, x:   0, y: -30 },
+    { rotate:  12, x:  20, y: -22 },
+    { rotate:  24, x:  38, y: -12 },
+  ];
+
+  const getCardStyle = (i) => {
+    if (phase === "shuffle") {
+      const off = shuffleOffsets[i];
+      return {
+        transform: `translateX(${off.x}px) translateY(${off.y}px) rotate(${off.rotate}deg)`,
+        transition: `transform ${0.25 + i * 0.05}s cubic-bezier(0.34, 1.56, 0.64, 1)`,
+        zIndex: deckCards[i].z,
+      };
+    }
+    const base = deckCards[i];
+    return {
+      transform: `translateX(${base.x}px) translateY(${base.y}px) rotate(${base.rotate}deg)`,
+      transition: phase === "reveal"
+        ? `transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.04}s`
+        : `transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.06}s`,
+      zIndex: deckCards[i].z,
+    };
+  };
+
+  return (
+    <div className="card-deck-wrapper">
+      {/* Deck fan */}
+      <div className="card-deck-fan">
+        {deckCards.map((_, i) => (
+          <div key={i} className="playing-card playing-card--back" style={getCardStyle(i)}>
+            <div className="card-back-pattern" />
+          </div>
+        ))}
+      </div>
+
+      {/* Picked card — flips in above the deck */}
+      {pickedCard && (
+        <div className={`playing-card playing-card--face picked-card ${phase === "reveal" ? "picked-card--in" : ""}`}>
+          <span className={`card-corner card-corner--tl ${isRed(pickedCard.suit) ? "red" : ""}`}>
+            {pickedCard.value}<br />{pickedCard.suit}
+          </span>
+          <span className={`card-center-suit ${isRed(pickedCard.suit) ? "red" : ""}`}>
+            {pickedCard.suit}
+          </span>
+          <span className={`card-corner card-corner--br ${isRed(pickedCard.suit) ? "red" : ""}`}>
+            {pickedCard.value}<br />{pickedCard.suit}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── SCROLL WHEEL PICKER ───────────────────────────────────────────────────────
 function ScrollPicker({ options, value, onChange }) {
@@ -991,21 +1108,22 @@ export default function Dashboard({ users }) {
       <div className="dashboard">
         <button className="help-btn" onClick={() => setShowHelp(true)} aria-label="Help">?</button>
         <div className="roulette">
-          <img
-            src={activeGame === 5 ? cards : wheel}
-            alt={activeGame === 5 ? "Cards" : "Wheel"}
-            className={
-              "wheel-image " +
-              (spinning ? (activeGame === 5 ? "spinning-cards" : "spinning") : "")
-            }
-          />
+          {activeGame === 5 ? (
+            <CardDeck spinning={spinning} />
+          ) : (
+            <img
+              src={wheel}
+              alt="Wheel"
+              className={"wheel-image " + (spinning ? "spinning" : "")}
+            />
+          )}
           <button
             className={"spin " + (tasks.length === 0 ? "disabled" : "")}
             onClick={spinWheel}
             disabled={tasks.length === 0}
             style={tasks.length === 0 ? { backgroundColor: "grey", cursor: "not-allowed" } : {}}
           >
-            SPIN!
+            {activeGame === 5 ? "PICK!" : activeGame === 6 ? "ROLL!" : "SPIN!"}
           </button>
         </div>
 
