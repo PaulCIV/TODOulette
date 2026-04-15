@@ -1,0 +1,333 @@
+/* ═══════════════════════════════════════════════════════════════
+   Vent.css  —  Drop alongside Dashboard.css (which it extends)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── PAGE SHELL ──────────────────────────────────────────────── */
+
+.vent-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* inherits background from body { radial-gradient(…) } in Dashboard.css */
+}
+
+/* ── PAGE HEADING ────────────────────────────────────────────── */
+
+.vent-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 20px 14px;
+  text-align: center;
+}
+
+.vent-title {
+  font-size: 38px;
+  font-weight: 300;
+  letter-spacing: 3px;
+  color: #f3e4c3;
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+}
+
+.vent-subtitle {
+  color: #c8a96e;
+  font-size: 0.97rem;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.vent-top-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Shared action button base */
+.vent-action-btn {
+  border-radius: 999px;
+  padding: 10px 22px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.93rem;
+  transition: filter 0.15s, background 0.15s;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* Upload / change photo button — gold gradient (matches dashboard buttons) */
+.vent-upload-btn {
+  background: linear-gradient(#f3e4c3, #d2b98b);
+  color: #000;
+}
+
+.vent-upload-btn:hover {
+  filter: brightness(1.07);
+}
+
+/* Clear / clean-up button — red-tinted */
+.vent-clear-btn {
+  background: rgba(220, 60, 40, 0.18);
+  color: #fca99e;
+  border: 1.5px solid rgba(220, 80, 60, 0.4);
+  box-shadow: none;
+}
+
+.vent-clear-btn:hover {
+  background: rgba(220, 60, 40, 0.32);
+}
+
+/* Tomato count line */
+.vent-count {
+  font-size: 0.82rem;
+  color: #a07040;
+  margin: 2px 0 0;
+  letter-spacing: 0.5px;
+}
+
+/* ── CANVAS ──────────────────────────────────────────────────── */
+
+.vent-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+  margin: 0 24px 28px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(237, 188, 99, 0.22);
+  cursor: crosshair;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  /* Subtle inner shadow to separate it from the page bg */
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.35), 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Shake animation — fires every 5 splats */
+@keyframes vent-canvas-shake {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  15%  { transform: translate(-4px, 3px) rotate(-0.5deg); }
+  30%  { transform: translate(4px, -3px) rotate(0.5deg); }
+  45%  { transform: translate(-3px, 2px) rotate(-0.3deg); }
+  60%  { transform: translate(3px, -2px) rotate(0.3deg); }
+  75%  { transform: translate(-2px, 1px) rotate(-0.2deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.vent-canvas.vent-shake {
+  animation: vent-canvas-shake 0.5s ease-out;
+}
+
+/* ── PLACEHOLDER (no image yet) ──────────────────────────────── */
+
+.vent-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #c8a96e;
+  text-align: center;
+  padding: 30px 20px;
+  pointer-events: none; /* canvas click still registers */
+}
+
+.vent-placeholder-icon {
+  font-size: 4.5rem;
+  animation: tomato-float 3s ease-in-out infinite;
+}
+
+@keyframes tomato-float {
+  0%,  100% { transform: translateY(0); }
+  50%        { transform: translateY(-14px); }
+}
+
+.vent-placeholder p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  opacity: 0.75;
+  margin: 0;
+}
+
+/* Re-enable pointer events on the upload button inside the placeholder */
+.vent-placeholder-btn {
+  pointer-events: all !important;
+}
+
+/* ── TARGET IMAGE ─────────────────────────────────────────────── */
+
+.vent-target-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+/* ── FLYING TOMATO ────────────────────────────────────────────── */
+
+@keyframes tomato-fly {
+  0% {
+    transform: translate(0, 0) scale(1.4) rotate(0deg);
+    opacity: 1;
+  }
+  45% {
+    /* Arc upward at the midpoint */
+    transform: translate(
+        calc(var(--dx) * 0.5),
+        calc(var(--dy) * 0.5 - 70px)
+      )
+      scale(1.1) rotate(200deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0.65) rotate(400deg);
+    opacity: 0.2;
+  }
+}
+
+.tomato-flying {
+  position: absolute;
+  font-size: 2rem;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 20;
+  transform-origin: center center;
+  animation: tomato-fly 0.48s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+/* ── TOMATO SPLAT ─────────────────────────────────────────────── */
+
+@keyframes splat-in {
+  0% {
+    transform: translate(-50%, -50%) scale(0) rotate(-30deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translate(-50%, -50%) scale(1.35) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 0.9;
+  }
+}
+
+.tomato-splat {
+  position: absolute;
+  pointer-events: none;
+  z-index: 15;
+  transform: translate(-50%, -50%);
+  animation: splat-in 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── VENT TEXTBOX (fixed — bottom-right) ──────────────────────── */
+
+.vent-textbox-wrap {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 250px;
+  background: rgba(8, 20, 13, 0.9);
+  border: 1.5px solid rgba(237, 188, 99, 0.3);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 200;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.vent-textbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vent-textbox-label {
+  font-size: 0.73rem;
+  color: #907040;
+  letter-spacing: 0.4px;
+  font-style: italic;
+}
+
+.vent-textbox {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(237, 188, 99, 0.18);
+  border-radius: 9px;
+  padding: 9px 10px;
+  color: #f3e4c3;
+  font-size: 0.88rem;
+  resize: vertical;
+  font-family: "Segoe UI", sans-serif;
+  min-height: 90px;
+  max-height: 260px;
+  outline: none;
+  transition: border-color 0.2s;
+  line-height: 1.5;
+}
+
+.vent-textbox:focus {
+  border-color: rgba(237, 188, 99, 0.48);
+}
+
+.vent-textbox::placeholder {
+  color: rgba(200, 169, 110, 0.35);
+  font-style: italic;
+}
+
+.vent-clear-text-btn {
+  background: none;
+  border: 1px solid rgba(200, 169, 110, 0.28);
+  color: #907040;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  box-shadow: none;
+  font-family: "Segoe UI", sans-serif;
+  transition: border-color 0.15s, color 0.15s;
+  line-height: 1.4;
+}
+
+.vent-clear-text-btn:hover {
+  border-color: rgba(237, 188, 99, 0.55);
+  color: #d2b98b;
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .vent-canvas {
+    margin: 0 10px 20px;
+    border-radius: 12px;
+    min-height: 300px;
+  }
+
+  .vent-title {
+    font-size: 28px;
+  }
+
+  .vent-textbox-wrap {
+    width: 200px;
+    bottom: 12px;
+    right: 12px;
+    padding: 10px 12px;
+  }
+
+  .vent-textbox {
+    min-height: 70px;
+    font-size: 0.82rem;
+  }
+}
