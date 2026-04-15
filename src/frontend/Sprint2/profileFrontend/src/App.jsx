@@ -185,7 +185,7 @@ const GAMES = [
   { key: "cards",    label: "CARDS",    emoji: "🃏", description: "Draw your destiny" },
 ];
 
-function ActiveGameSelector({ ownedGames, activeGame, onGameChange }) {
+function ActiveGameSelector({ ownedGames, activeGame, onGameChange, loading }) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
 
@@ -229,7 +229,7 @@ function ActiveGameSelector({ ownedGames, activeGame, onGameChange }) {
               key={game.key}
               className={`game-option ${active ? "active" : ""} ${!owned ? "locked" : ""}`}
               onClick={() => handleSelect(game.key)}
-              disabled={!owned || saving}
+              disabled={!owned || saving || loading}
               title={!owned ? "Purchase in the Shop to unlock" : game.description}
             >
               <span className="game-emoji">{game.emoji}</span>
@@ -256,7 +256,8 @@ export default function ProfileSettings() {
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
   const [ownedGames, setOwnedGames] = useState(["roulette"]);
-  const [activeGame, setActiveGame] = useState("roulette");
+  const [activeGame, setActiveGame] = useState(null);
+  const [gamesLoading, setGamesLoading] = useState(true);
 
 
   useEffect(() => {
@@ -281,13 +282,22 @@ export default function ProfileSettings() {
           setOwnedGames(["roulette"]);  // default game is always owned
           if (itemsData.items.cards) setOwnedGames((prev) => [...prev, "cards"]);
           if (itemsData.items.dice) setOwnedGames((prev) => [...prev, "dice"]);
-          if (itemsData.items.active) setActiveGame(itemsData.items.active);
+          if (itemsData.items.active) {
+            const activeId = String(itemsData.items.active);
+            if (activeId === "5") {
+              setActiveGame("cards");
+            } else if (activeId === "6") {
+              setActiveGame("dice");
+            } else {
+              setActiveGame("roulette");
+            }
+          }
         }
-        // Set active game from user data if available
-        if (userData.data.active_game) setActiveGame(userData.data.active_game);
-        // Set owned games from user data if available
-        if (userData.data.owned_games) setOwnedGames(userData.data.owned_games);
-      } catch { console.error("Failed to fetch user info"); }
+      } catch (_error) { // eslint-disable-line no-unused-vars
+        console.error("Failed to fetch user info");
+      } finally {
+        setGamesLoading(false);
+      }
     };
     fetchUser();
   }, []);
@@ -361,6 +371,7 @@ export default function ProfileSettings() {
             ownedGames={ownedGames}
             activeGame={activeGame}
             onGameChange={setActiveGame}
+            loading={gamesLoading}
           />
         </div>
       </div>

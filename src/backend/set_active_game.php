@@ -35,18 +35,17 @@ try {
     else $set_to = 0;
 
     // check if allowed to set to this game
-    if ($set_to == 1 && !$items["cards"]) {
+    if ($set_to == 5 && !$items["cards"]) {
         json_out(["success" => false, "error" => "You don't have the cards game"], 400);
-    } else if ($set_to == 2 && !$items["dice"]) {
+    } else if ($set_to == 6 && !$items["dice"]) {
         json_out(["success" => false, "error" => "You don't have the dice game"], 400);
     }
 
-    //if allowed, update active game
+    // if allowed, update active game
     $stmt = $conn->prepare("UPDATE users SET active_game = ? WHERE id = ?");
     if (!$stmt) throw new Exception($conn->error);
     $stmt->bind_param("ii", $set_to, $user_id);
     $stmt->execute();
-    $result = $stmt->get_result();
 
     json_out(["success" => true, "set-to" => $set_to]);
 
