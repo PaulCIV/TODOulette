@@ -37,6 +37,26 @@ if ($user_id === $friend_id) {
     exit;
 }
 
+
+// --- GHOST SESSION CLEANUP (Updated) ---
+// We check for 'active' sessions that missed pings (30s)
+// AND 'pending' sessions that were abandoned before join (60s)
+$active_timeout = date("Y-m-d H:i:s", time() - 30);
+$pending_timeout = date("Y-m-d H:i:s", time() - 30);
+
+$cleanup_stmt = $conn->prepare("
+    UPDATE sessions 
+    SET status = 'finished' 
+    WHERE (status = 'active' AND last_heartbeat < ?)
+       OR (status = 'pending' AND last_heartbeat < ?)
+    AND (user1_id = ? OR user2_id = ?)
+");
+$cleanup_stmt->bind_param("ssii", $active_timeout, $pending_timeout, $user_id, $user_id);
+$cleanup_stmt->execute();
+
+
+
+
 // Prevent duplicate sessions (Check if a pending or active session already exists for these two)
 $stmt = $conn->prepare("
     SELECT id FROM sessions 

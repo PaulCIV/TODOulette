@@ -16,6 +16,23 @@ function json_out($arr, $code = 200) {
 
 $user_id = require_auth($conn);
 
+
+// --- GHOST SESSION CLEANUP (Updated) ---
+// We check for 'active' sessions that missed pings (30s)
+$active_timeout = date("Y-m-d H:i:s", time() - 30);
+$pending_timeout = date("Y-m-d H:i:s", time() - 30);
+
+$cleanup_stmt = $conn->prepare("
+    UPDATE sessions 
+    SET status = 'finished' 
+    WHERE (status = 'active' AND last_heartbeat < ?)
+       OR (status = 'pending' AND last_heartbeat < ?)
+    AND (user1_id = ? OR user2_id = ?)
+");
+$cleanup_stmt->bind_param("ssii", $active_timeout, $pending_timeout, $user_id, $user_id);
+$cleanup_stmt->execute();
+
+
 if ($_SERVER["REQUEST_METHOD"] == "GET") {
     // 1. Fetch Pending Friend Requests
     $stmt = $conn->prepare("SELECT fr.request_id, u.username 

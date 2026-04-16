@@ -9,6 +9,7 @@ export default function SessionPage() {
   const pusherRef = useRef(null);
   const pusherSubscribed = useRef(false);
 
+  const lastSeenRef = useRef(Date.now());
   // Existing State
   const [tasks, setTasks] = useState([]);
   const [spinning, setSpinning] = useState(false);
@@ -24,6 +25,8 @@ export default function SessionPage() {
   const [scores, setScores] = useState({ me: 0, opponent: 0 });
   const [winner, setWinner] = useState(null);
 
+  const [opponentId, setOpponentId] = useState(null);
+  const [isDisconnectWin, setIsDisconnectWin] = useState(false);
   // 1. Initial Data Fetch & Verification
   useEffect(() => {
     const fetchSession = async () => {
@@ -47,7 +50,15 @@ export default function SessionPage() {
 
         if (sessionData.success) {
           setTasks(sessionData.tasks);
+
+
+          const opId = userData.data.id === sessionData.session.user1_id 
+              ? sessionData.session.user2_id 
+              : sessionData.session.user1_id;
+          setOpponentId(opId);
+
           if (sessionData.session.status === 'active') {
+              lastSeenRef.current = Date.now(); 
              setSessionStatus("active");
              // If game is already active, trigger first spin if needed
             if (sessionData.session.current_task_id) {
@@ -87,6 +98,9 @@ export default function SessionPage() {
 
   channel.bind('player-joined', (data) => {
     console.log("Pusher Event Caught: player-joined", data);
+    // RESET the heartbeat clock the moment someone joins
+    lastSeenRef.current = Date.now(); 
+    
     setSessionStatus("active");
 
     setTimeout(() => {
@@ -147,9 +161,34 @@ export default function SessionPage() {
       setSessionStatus("finished");
     });
 
+    channel.bind('heartbeat', (data) => {
+        if (data.user_id !== userId) {
+            lastSeenRef.current = Date.now(); // Update timestamp when opponent pings
+        }
+    });
+
     channel.bind('opponent-quit', (data) => {
-      setWinner(data.winner_id === userId ? "You" : "Opponent");
-      setSessionStatus("finished");
+        console.log("Opponent Quit Event Data:", data);
+
+        // data.winner_id is the person the BACKEND decided should win
+        // data.disconnected_id is the person the BACKEND decided dropped
+        
+        if (data.winner_id === userId) {
+            setWinner("You");
+        } else {
+            setWinner("Opponent");
+        }
+
+        // Set this so the overlay shows the "Opponent Disconnected" alert 
+        // ONLY to the person who stayed in the game.
+        if (data.disconnected_id !== userId) {
+            setIsDisconnectWin(true);
+        } else {
+            // If I am the one who disconnected, I shouldn't see the "Opponent Disconnected" alert
+            setIsDisconnectWin(false); 
+        }
+
+        setSessionStatus("finished");
     });
 
 
@@ -238,6 +277,39 @@ const sendChat = async (e) => {
 };
 
 
+//handle opponent disconnect
+useEffect(() => {
+if ((sessionStatus !== "active" && sessionStatus !== "waiting") || !sessionId) return;
+
+const interval = setInterval(() => {
+    // 1. Send my heartbeat
+    fetch("/CSE442/2026-Spring/cse-442k/backend/session_ping.php", {
+        method: "POST",
+        body: new URLSearchParams({ session_id: sessionId })
+    });
+
+// 2. ONLY check for opponent timeout if the game has actually started
+        if (sessionStatus === "active" && opponentId) {
+            const secondsSinceLastSeen = (Date.now() - lastSeenRef.current) / 1000;
+            
+            // We only care if they "disappear" after the game is active
+            if (secondsSinceLastSeen > 20) {
+                console.log("Opponent timed out during active play.");
+                fetch("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", {
+                    method: "POST",
+                    body: new URLSearchParams({ 
+                        session_id: sessionId, 
+                        disconnected_id: opponentId 
+                    })
+                });
+                clearInterval(interval);
+            }
+        }
+    }, 3000);
+
+return () => clearInterval(interval);
+}, [sessionStatus, userId, sessionId, opponentId]);
+
 
   if (!user) return null;
 
@@ -251,6 +323,11 @@ const sendChat = async (e) => {
         <div className="overlay">
           <div className="modal-box">
           <h1>Game Over!</h1>
+          {isDisconnectWin && (
+            <p style={{ color: '#000000', fontWeight: 'bold', fontSize: '1.2rem' }}>
+              Opponent Disconnected!
+            </p>
+          )}
           <p style={{color: '#000000', fontSize: '1.5rem', marginBottom: '10px'}}>
             {winner} {winner === "You" ? "Win" : "Wins"}!
           </p>

@@ -5,16 +5,24 @@ require_once 'pusher_helper.php';
 
 $my_id = require_auth($conn);
 $session_id = intval($_POST['session_id']);
+$disconnected_id = intval($_POST['disconnected_id']); // New: who actually dropped
 
-$stmt = $conn->prepare("SELECT user1_id, user2_id FROM sessions WHERE id = ?");
+// Fetch session to see who is left
+$stmt = $conn->prepare("SELECT user1_id, user2_id, status FROM sessions WHERE id = ?");
 $stmt->bind_param("i", $session_id);
 $stmt->execute();
 $s = $stmt->get_result()->fetch_assoc();
 
-$winner_id = ($my_id == $s['user1_id']) ? $s['user2_id'] : $s['user1_id'];
+if (!$s || $s['status'] === 'finished') exit;
 
-$update = $conn->prepare("UPDATE sessions SET status = 'finished', winner_id = ? WHERE id = ?");
-$update->bind_param("ii", $winner_id, $session_id);
-$update->execute();
+// If the opponent disconnected, I win. If I disconnected (ping failed), they win.
+$winner_id = ($disconnected_id == $s['user1_id']) ? $s['user2_id'] : $s['user1_id'];
 
-triggerPusher("session-$session_id", 'opponent-quit', ['winner_id' => $winner_id]);
+$stmt = $conn->prepare("UPDATE sessions SET status = 'finished' WHERE id = ?");
+$stmt->bind_param("i", $session_id);
+$stmt->execute();
+
+triggerPusher("session-$session_id", 'opponent-quit', [
+    "winner_id" => $winner_id,
+    "disconnected_id" => $disconnected_id
+]);
