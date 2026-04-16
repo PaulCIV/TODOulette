@@ -9,6 +9,7 @@ export default function SessionPage() {
   const pusherRef = useRef(null);
   const pusherSubscribed = useRef(false);
 
+  const lastSeenRef = useRef(Date.now());
   // Existing State
   const [tasks, setTasks] = useState([]);
   const [spinning, setSpinning] = useState(false);
@@ -22,10 +23,10 @@ export default function SessionPage() {
   const [sessionStatus, setSessionStatus] = useState("waiting"); // waiting, active, finished
   const [isLocked, setIsLocked] = useState(true);
   const [scores, setScores] = useState({ me: 0, opponent: 0 });
-  const [messages, setMessages] = useState([]);
-  const [currentMsg, setCurrentMsg] = useState("");
   const [winner, setWinner] = useState(null);
 
+  const [opponentId, setOpponentId] = useState(null);
+  const [isDisconnectWin, setIsDisconnectWin] = useState(false);
   // 1. Initial Data Fetch & Verification
   useEffect(() => {
     const fetchSession = async () => {
@@ -34,6 +35,8 @@ export default function SessionPage() {
           fetch("/CSE442/2026-Spring/cse-442k/backend/get_user_info.php"),
           fetch(`/CSE442/2026-Spring/cse-442k/backend/get_session_data.php?id=${sessionId}`)
         ]);
+
+
 
         const userData = await userRes.json();
         const sessionData = await sessionRes.json();
@@ -49,7 +52,20 @@ export default function SessionPage() {
 
         if (sessionData.success) {
           setTasks(sessionData.tasks);
+            //dont linger if sessions already dead
+            if (sessionData.session.status === 'finished') {
+                    console.log("Session already ended. Redirecting...");
+                    window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home"; // or use navigate("/home")
+                    return;
+                }
+
+          const opId = userData.data.id === sessionData.session.user1_id 
+              ? sessionData.session.user2_id 
+              : sessionData.session.user1_id;
+          setOpponentId(opId);
+
           if (sessionData.session.status === 'active') {
+              lastSeenRef.current = Date.now(); 
              setSessionStatus("active");
              // If game is already active, trigger first spin if needed
             if (sessionData.session.current_task_id) {
@@ -89,6 +105,9 @@ export default function SessionPage() {
 
   channel.bind('player-joined', (data) => {
     console.log("Pusher Event Caught: player-joined", data);
+    // RESET the heartbeat clock the moment someone joins
+    lastSeenRef.current = Date.now(); 
+    
     setSessionStatus("active");
 
     setTimeout(() => {
@@ -149,19 +168,51 @@ export default function SessionPage() {
       setSessionStatus("finished");
     });
 
-    channel.bind('opponent-quit', (data) => {
-      setWinner(data.winner_id === userId ? "You" : "Opponent");
-      setSessionStatus("finished");
+    channel.bind('heartbeat', (data) => {
+        if (data.user_id !== userId) {
+            lastSeenRef.current = Date.now(); // Update timestamp when opponent pings
+        }
     });
 
-    const handleQuit = () => {
-      navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
-    };
-    window.addEventListener("beforeunload", handleQuit);
+    channel.bind('opponent-quit', (data) => {
+        console.log("Opponent Quit Event Data:", data);
+
+        // data.winner_id is the person the BACKEND decided should win
+        // data.disconnected_id is the person the BACKEND decided dropped
+        
+        if (data.winner_id === userId) {
+            setWinner("You");
+        } else {
+            setWinner("Opponent");
+        }
+
+        // Set this so the overlay shows the "Opponent Disconnected" alert 
+        // ONLY to the person who stayed in the game.
+        if (data.disconnected_id !== userId) {
+            setIsDisconnectWin(true);
+        } else {
+            // If I am the one who disconnected, I shouldn't see the "Opponent Disconnected" alert
+            setIsDisconnectWin(false); 
+        }
+
+        setSessionStatus("finished");
+    });
+
+
+    // C. Add this inside your existing Pusher useEffect channel binding section:
+    channel.bind('incoming-msg', (data) => {
+      // data contains: username, message, user_id, timestamp
+      setMessages(prev => [...prev, data]);
+    });
+
+    //const handleQuit = () => {
+    //  navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
+    //};
+    //window.addEventListener("beforeunload", handleQuit);
 
   return () => {
     console.log("Cleaning up Pusher...");
-    window.removeEventListener("beforeunload", handleQuit);
+    //window.removeEventListener("beforeunload", handleQuit);
     channel.unbind_all();
     pusherRef.current.unsubscribe(`session-${sessionId}`);
     pusherSubscribed.current = false;
@@ -193,14 +244,79 @@ const completeTask = async (index) => {
   });
 };
 
-  const sendChat = () => {
-    if (!currentMsg.trim()) return;
-    fetch("/CSE442/2026-Spring/cse-442k/backend/send_chat.php", {
-      method: "POST",
-      body: new URLSearchParams({ session_id: sessionId, message: currentMsg, username: user })
-    });
-    setCurrentMsg("");
+// ... existing imports
+const chatEndRef = useRef(null);
+
+// Inside SessionPage component:
+const [messages, setMessages] = useState([]);
+const [currentMsg, setCurrentMsg] = useState("");
+
+// A. Initial Chat Fetch
+useEffect(() => {
+  const loadChat = async () => {
+    const res = await fetch(`/CSE442/2026-Spring/cse-442k/backend/session_get_chat.php?session_id=${sessionId}`);
+    const data = await res.json();
+    if (data.success) setMessages(data.messages);
   };
+  if (sessionId) loadChat();
+}, [sessionId]);
+
+// B. Auto-scroll to bottom when new messages arrive
+useEffect(() => {
+  chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
+
+
+// D. Corrected sendChat to match your new backend filename
+const sendChat = async (e) => {
+  if (e) e.preventDefault();
+  if (!currentMsg.trim()) return;
+
+  await fetch("/CSE442/2026-Spring/cse-442k/backend/session_send_chat.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ 
+      session_id: sessionId, 
+      message: currentMsg 
+    })
+  });
+  setCurrentMsg("");
+};
+
+
+//handle opponent disconnect
+useEffect(() => {
+if ((sessionStatus !== "active" && sessionStatus !== "waiting") || !sessionId) return;
+
+const interval = setInterval(() => {
+    // 1. Send my heartbeat
+    fetch("/CSE442/2026-Spring/cse-442k/backend/session_ping.php", {
+        method: "POST",
+        body: new URLSearchParams({ session_id: sessionId })
+    });
+
+// 2. ONLY check for opponent timeout if the game has actually started
+        if (sessionStatus === "active" && opponentId) {
+            const secondsSinceLastSeen = (Date.now() - lastSeenRef.current) / 1000;
+            
+            // We only care if they "disappear" after the game is active
+            if (secondsSinceLastSeen > 20) {
+                console.log("Opponent timed out during active play.");
+                fetch("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", {
+                    method: "POST",
+                    body: new URLSearchParams({ 
+                        session_id: sessionId, 
+                        disconnected_id: opponentId 
+                    })
+                });
+                clearInterval(interval);
+            }
+        }
+    }, 3000);
+
+return () => clearInterval(interval);
+}, [sessionStatus, userId, sessionId, opponentId]);
+
 
   if (!user) return null;
 
@@ -214,6 +330,11 @@ const completeTask = async (index) => {
         <div className="overlay">
           <div className="modal-box">
           <h1>Game Over!</h1>
+          {isDisconnectWin && (
+            <p style={{ color: '#000000', fontWeight: 'bold', fontSize: '1.2rem' }}>
+              Opponent Disconnected!
+            </p>
+          )}
           <p style={{color: '#000000', fontSize: '1.5rem', marginBottom: '10px'}}>
             {winner} {winner === "You" ? "Win" : "Wins"}!
           </p>
@@ -256,9 +377,33 @@ const completeTask = async (index) => {
     // Note: We removed the 'disabled' attribute so the click event actually fires 
     // to trigger the shake animation, even when locked.
               >
-    {task.title}
-  </button>
-))}
+              {task.title}
+            </button>
+          ))}
+          </div>
+          <div className="chat-container">
+          <div className="chat-messages">
+            {messages.map((msg, idx) => (
+              <div key={idx} className={`message-wrapper ${msg.user_id == userId ? "me" : "them"}`}>
+                <span className="msg-user">{msg.username}</span>
+                <div className="message-bubble">
+                  {msg.message}
+                  <span className="msg-time">{msg.time}</span>
+                </div>
+              </div>
+            ))}
+            <div ref={chatEndRef} />
+          </div>
+          
+          <form className="chat-input" onSubmit={sendChat}>
+            <input 
+              type="text" 
+              placeholder="Type a message..." 
+              value={currentMsg}
+              onChange={(e) => setCurrentMsg(e.target.value)}
+            />
+            <button type="submit">Send</button>
+          </form>
           </div>
       </div>
     </div>
