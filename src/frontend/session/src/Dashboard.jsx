@@ -36,6 +36,8 @@ export default function SessionPage() {
           fetch(`/CSE442/2026-Spring/cse-442k/backend/get_session_data.php?id=${sessionId}`)
         ]);
 
+
+
         const userData = await userRes.json();
         const sessionData = await sessionRes.json();
 
@@ -50,7 +52,12 @@ export default function SessionPage() {
 
         if (sessionData.success) {
           setTasks(sessionData.tasks);
-
+            //dont linger if sessions already dead
+            if (sessionData.session.status === 'finished') {
+                    console.log("Session already ended. Redirecting...");
+                    window.location.href = "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home"; // or use navigate("/home")
+                    return;
+                }
 
           const opId = userData.data.id === sessionData.session.user1_id 
               ? sessionData.session.user2_id 
@@ -198,14 +205,14 @@ export default function SessionPage() {
       setMessages(prev => [...prev, data]);
     });
 
-    const handleQuit = () => {
-      navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
-    };
-    window.addEventListener("beforeunload", handleQuit);
+    //const handleQuit = () => {
+    //  navigator.sendBeacon("/CSE442/2026-Spring/cse-442k/backend/handle_disconnect.php", new URLSearchParams({ session_id: sessionId }));
+    //};
+    //window.addEventListener("beforeunload", handleQuit);
 
   return () => {
     console.log("Cleaning up Pusher...");
-    window.removeEventListener("beforeunload", handleQuit);
+    //window.removeEventListener("beforeunload", handleQuit);
     channel.unbind_all();
     pusherRef.current.unsubscribe(`session-${sessionId}`);
     pusherSubscribed.current = false;
