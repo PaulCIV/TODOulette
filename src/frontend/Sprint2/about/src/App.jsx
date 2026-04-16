@@ -34,6 +34,19 @@ const HOW_IT_WORKS = [
 export default function About() {
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const handleGetStarted = async () => {
+    try {
+      const response = await fetch('/CSE442/2026-Spring/cse-442k/backend/get_user_info.php');
+      if (response.ok) {
+        window.location.href = '/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/';
+      } else {
+        window.location.href = '/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/';
+      }
+    } catch (_error) { // eslint-disable-line no-unused-vars
+      window.location.href = '/CSE442/2026-Spring/cse-442k/frontend/sprint2/signup/';
+    }
+  };
+
   return (
     <div className="landing">
 
@@ -88,10 +101,7 @@ export default function About() {
         <div className="about-cta">
           <button
             className="about-cta-btn"
-            onClick={() =>
-              (window.location.href =
-                "/CSE442/2026-Spring/cse-442k/frontend/sprint2/home/")
-            }
+            onClick={handleGetStarted}
           >
             Get started
           </button>
