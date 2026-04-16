@@ -120,7 +120,85 @@ function CardDeck({ spinning, onAnimationEnd }) {
   );
 }
 
-// ── SCROLL WHEEL PICKER ───────────────────────────────────────────────────────
+// ── ANIMATED DICE PAIR ────────────────────────────────────────────────────────
+const DOT_POSITIONS = {
+  1: [[50, 50]],
+  2: [[25, 25], [75, 75]],
+  3: [[25, 25], [50, 50], [75, 75]],
+  4: [[25, 25], [75, 25], [25, 75], [75, 75]],
+  5: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
+  6: [[25, 22], [75, 22], [25, 50], [75, 50], [25, 78], [75, 78]],
+};
+
+function Die({ value, rolling, delay = 0, settled = false }) {
+  const dots = DOT_POSITIONS[value] || DOT_POSITIONS[1];
+  return (
+    <div
+      className={`die ${rolling ? "die--rolling" : ""} ${settled ? "die--settled" : ""}`}
+      style={{ animationDelay: rolling ? `${delay}s` : "0s" }}
+    >
+      <div className="die-face">
+        {dots.map(([x, y], i) => (
+          <div
+            key={i}
+            className="die-dot"
+            style={{ left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)" }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DicePair({ spinning }) {
+  const [phase, setPhase] = useState("idle");
+  const [values, setValues] = useState([3, 5]);
+  const phaseRef = useRef("idle");
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 1255);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 1255);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (spinning && phaseRef.current === "idle") {
+      phaseRef.current = "rolling";
+      setPhase("rolling");
+      // Randomise mid-roll a few times for flickering effect
+      const flickers = [300, 600, 900, 1200];
+      flickers.forEach((t) => {
+        setTimeout(() => {
+          setValues([
+            Math.ceil(Math.random() * 6),
+            Math.ceil(Math.random() * 6),
+          ]);
+        }, t);
+      });
+      setTimeout(() => {
+        setValues([Math.ceil(Math.random() * 6), Math.ceil(Math.random() * 6)]);
+        phaseRef.current = "settled";
+        setPhase("settled");
+        setTimeout(() => {
+          phaseRef.current = "idle";
+          setPhase("idle");
+        }, 800);
+      }, 1800);
+    }
+  }, [spinning]);
+
+  const size = isMobile ? 70 : 110;
+
+  return (
+    <div className="dice-wrapper">
+      <Die value={values[0]} rolling={phase === "rolling"} settled={phase === "settled"} delay={0} />
+      <Die value={values[1]} rolling={phase === "rolling"} settled={phase === "settled"} delay={0.08} />
+    </div>
+  );
+}
+
+
 function ScrollPicker({ options, value, onChange }) {
   const containerRef = useRef(null);
   const itemHeight = 36;
@@ -534,7 +612,10 @@ export default function Dashboard({ users }) {
   const cycleIntervalRef = useRef(null);
   const taskElemsRef = useRef([]); // refs to each rendered task div
   const [showHelp, setShowHelp] = useState(false);
-  const [activeGame, setActiveGame] = useState(0); // 0=roulette, 5=cards, 6=dice
+  const [activeGame, setActiveGame] = useState(() => {
+    const cached = localStorage.getItem('activeGame');
+    return cached ? parseInt(cached, 10) : 0;
+  }); // 0=roulette, 5=cards, 6=dice
 
   // Intake form state
   const [modalStage, setModalStage] = useState(null);
@@ -586,6 +667,7 @@ export default function Dashboard({ users }) {
     const itemsData = await res.json();
     if (itemsData.items?.active !== undefined) {
       setActiveGame(itemsData.items.active);
+      localStorage.setItem('activeGame', itemsData.items.active);
     }
   } catch (error) {
     console.error("fetchActiveGame error:", error);
@@ -1110,6 +1192,8 @@ export default function Dashboard({ users }) {
         <div className="roulette">
           {activeGame === 5 ? (
             <CardDeck spinning={spinning} />
+          ) : activeGame === 6 ? (
+            <DicePair spinning={spinning} />
           ) : (
             <img
               src={wheel}

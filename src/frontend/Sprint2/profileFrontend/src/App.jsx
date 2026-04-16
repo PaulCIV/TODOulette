@@ -185,6 +185,18 @@ const GAMES = [
   { key: "cards",    label: "CARDS",    emoji: "🃏", description: "Draw your destiny" },
 ];
 
+const GAME_KEY_TO_ID = {
+  roulette: 0,
+  cards: 5,
+  dice: 6,
+};
+
+const ID_TO_GAME_KEY = {
+  0: "roulette",
+  5: "cards",
+  6: "dice",
+};
+
 function ActiveGameSelector({ ownedGames, activeGame, onGameChange, loading }) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
@@ -202,6 +214,7 @@ function ActiveGameSelector({ ownedGames, activeGame, onGameChange, loading }) {
       const data = await response.json();
       if (response.ok && data.success) {
         onGameChange(gameKey);
+        localStorage.setItem('activeGame', GAME_KEY_TO_ID[gameKey]);
         setSuccess(`${gameKey.charAt(0).toUpperCase() + gameKey.slice(1)} is now your active game!`);
         setTimeout(() => setSuccess(""), 3000);
       }
@@ -256,7 +269,11 @@ export default function ProfileSettings() {
   const [avatarPath, setAvatarPath] = useState("");
   const [user, setUser] = useState(null);
   const [ownedGames, setOwnedGames] = useState(["roulette"]);
-  const [activeGame, setActiveGame] = useState(null);
+  const [activeGame, setActiveGame] = useState(() => {
+    const cached = localStorage.getItem('activeGame');
+    const id = cached ? parseInt(cached, 10) : 0;
+    return ID_TO_GAME_KEY[id] || "roulette";
+  });
   const [gamesLoading, setGamesLoading] = useState(true);
 
 
