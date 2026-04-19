@@ -24,6 +24,7 @@ export default function SessionPage() {
   const [isLocked, setIsLocked] = useState(true);
   const [scores, setScores] = useState({ me: 0, opponent: 0 });
   const [winner, setWinner] = useState(null);
+  const [betPool, setBetPool] = useState(0);
 
   const [opponentId, setOpponentId] = useState(null);
   const [isDisconnectWin, setIsDisconnectWin] = useState(false);
@@ -52,6 +53,7 @@ export default function SessionPage() {
 
         if (sessionData.success) {
           setTasks(sessionData.tasks);
+          setBetPool(sessionData.bet_pool);
             //dont linger if sessions already dead
             if (sessionData.session.status === 'finished') {
                     console.log("Session already ended. Redirecting...");
@@ -335,6 +337,9 @@ return () => clearInterval(interval);
               Opponent Disconnected!
             </p>
           )}
+          <p style={{color: '#28a745', fontWeight: 'bold', fontSize: '1.3rem'}}>
+            Pot Awarded: {betPool} Coins
+          </p>
           <p style={{color: '#000000', fontSize: '1.5rem', marginBottom: '10px'}}>
             {winner} {winner === "You" ? "Win" : "Wins"}!
           </p>
@@ -353,15 +358,21 @@ return () => clearInterval(interval);
             <div className="score-display">Score: {scores.me} - {scores.opponent}</div>
           </div>
         </div>
+
         <h1 className="logo"><span className="part1">Todo</span><span className="part2">ulette</span></h1>
       </header>
 
       <div className="dashboard">
-        <div>
+  {/* Wrap both the pot and the wheel in one vertical container */}
+        <div className="wheel-section"> 
+          <div className="pot-display">
+            <span className="pot-label">TOTAL POT:</span>
+            <span className="pot-value">💰 {betPool}</span>
+          </div>
+          
           <div className="roulette">
             <img src={wheel} alt="Wheel" className={`wheel-image ${spinning ? "spinning" : ""}`} />
           </div>
-
         </div>
 
           <div className="tasks">
