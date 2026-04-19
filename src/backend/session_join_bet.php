@@ -72,9 +72,9 @@ try {
     }
 
     $conn->commit();
-
+    $total_pool = intval($session['user1_bet']) + intval($bet_amount);
     // 5. Alert User 1 that the game is starting
-    triggerPusher("session-$session_id", 'player-joined', ['user2_id' => $user_id]);
+    triggerPusher("session-$session_id", 'player-joined', ['user2_id' => $user_id, 'bet_pool'=>$total_pool]);
 
     echo json_encode(["success" => true]);
 

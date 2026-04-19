@@ -106,6 +106,12 @@ export default function SessionPage() {
   console.log(`Subscribed to: session-${sessionId}`);
 
   channel.bind('player-joined', (data) => {
+    console.log("Player joined with pool:", data.bet_pool);
+    
+    // UPDATE: Sync the pot for Player 1 immediately
+    if (data.bet_pool) {
+        setBetPool(data.bet_pool);
+    }
     console.log("Pusher Event Caught: player-joined", data);
     // RESET the heartbeat clock the moment someone joins
     lastSeenRef.current = Date.now(); 
