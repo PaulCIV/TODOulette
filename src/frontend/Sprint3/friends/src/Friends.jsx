@@ -14,6 +14,9 @@ export default function Friends() {
   const [coins, setCoins] = useState(0);
   const [avatarPath, setAvatarPath] = useState("");
 
+    const [betSession, setBetSession] = useState(null); // { type: 'invite'|'join', id: string, username: string }
+    const [betAmount, setBetAmount] = useState("");
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -49,15 +52,34 @@ export default function Friends() {
     fetchAllData();
   }, []);
 
+const submitBet = () => {
+    const amount = parseInt(betAmount);
+    if (isNaN(amount) || amount < 0) {
+        alert("Please enter a valid number.");
+        return;
+    }
+    if (amount > coins) {
+        alert("You don't have enough coins!");
+        return;
+    }
 
-const handleInvite = async (friendId) => {
+    if (betSession.type === 'invite') {
+        handleInvite(betSession.id, amount);
+    } else {
+        handleJoin(betSession.id, amount);
+    }
+    setBetSession(null); // Close modal
+    setBetAmount("");
+};
+
+const handleInvite = async (friendId, bet) => {
         if (isLoading) return;
         setIsLoading(true);
         try {
-            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_start.php", {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_start_bet.php", {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: new URLSearchParams({ friend_id: friendId })
+                body: new URLSearchParams({ friend_id: friendId, bet: bet})
             });
             const data = await response.json();
 
@@ -75,16 +97,16 @@ const handleInvite = async (friendId) => {
         }
     };
 
-    const handleJoin = async (sessionId) => {
+    const handleJoin = async (sessionId, bet) => {
     if (isLoading) return;
     setIsLoading(true);
 
     try {
         // 1. Tell the backend we are officially joining
-        const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_join.php", {
+        const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/session_join_bet.php", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ session_id: sessionId })
+            body: new URLSearchParams({ session_id: sessionId, bet: bet })
         });
 
         const data = await response.json();
@@ -387,11 +409,19 @@ const handleInvite = async (friendId) => {
                         <div key={friend.id} className="list-item" style={{ padding: "20px" }}>
                             <span>{friend.username}</span>
                                 <span>
-                                    {friend.active_session !== -1 ? (
-                                        <button className="submit" onClick={() => handleJoin(friend.active_session)} style={{ backgroundColor: "#ff9800", height: "35px", padding: "0 15px" }}>JOIN</button>
-                                    ) : (
-                                        <button className="submit" onClick={() => handleInvite(friend.id)} style={{ height: "35px", padding: "0 15px" }}>INVITE</button>
-                                    )}
+                                {friend.active_session !== -1 ? (
+                                    <button className="submit" 
+                                        onClick={() => setBetSession({ type: 'join', id: friend.active_session, username: friend.username })} 
+                                        style={{ backgroundColor: "#ff9800", height: "35px", padding: "0 15px" }}>
+                                        JOIN
+                                    </button>
+                                ) : (
+                                    <button className="submit" 
+                                        onClick={() => setBetSession({ type: 'invite', id: friend.id, username: friend.username })} 
+                                        style={{ height: "35px", padding: "0 15px" }}>
+                                        INVITE
+                                    </button>
+                                )}
                             <button 
                             className="remove-x" 
                             disabled={isLoading} // Prevents clicking
@@ -413,6 +443,25 @@ const handleInvite = async (friendId) => {
                         <div className="modal-actions">
                             <button className="confirm-btn" onClick={handleRemoveFriend}>REMOVE</button>
                             <button className="cancel-btn" onClick={() => setUserToDelete(null)}>CANCEL</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {betSession && (
+                <div className="modal-overlay">
+                    <div className="modal-box">
+                        <h3>{betSession.type === 'invite' ? 'Start Session' : 'Join Session'}</h3>
+                        <p>Enter your bet for the game against <strong>{betSession.username}</strong>:</p>
+                        <input 
+                            type="number" 
+                            placeholder="Amount to bet..." 
+                            value={betAmount}
+                            onChange={(e) => setBetAmount(e.target.value)}
+                            style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '5px' }}
+                        />
+                        <div className="modal-actions">
+                            <button className="confirm-btn" onClick={submitBet}>ENTER SESSION</button>
+                            <button className="cancel-btn" onClick={() => { setBetSession(null); setBetAmount(""); }}>CANCEL</button>
                         </div>
                     </div>
                 </div>
