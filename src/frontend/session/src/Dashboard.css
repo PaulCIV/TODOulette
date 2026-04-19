@@ -629,3 +629,25 @@ button:focus-visible {
     transform: translateY(-1px);
     background: #f3d9a3;
 }
+.wheel-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Adjust this gap to your liking for more/less space above the wheel */
+  gap: 20px; 
+}
+
+.pot-display {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 10px 25px;
+  border-radius: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  /* This prevents it from stretching to the width of the wheel section */
+  width: fit-content;
+  
+  /* Optional: keeps the text centered inside the bubble */
+  text-align: center;
+}
