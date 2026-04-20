@@ -24,7 +24,8 @@ if ($query === "") {
             u.id AS id,
             u.username AS name,
             tp.subject AS subject,
-            tp.rating AS rating
+            tp.rating AS rating,
+            tp.bio AS bio
         FROM tutor_profiles tp
         INNER JOIN users u ON tp.user_id = u.id
         ORDER BY tp.rating DESC, u.username ASC
@@ -35,7 +36,8 @@ if ($query === "") {
             u.id AS id,
             u.username AS name,
             tp.subject AS subject,
-            tp.rating AS rating
+            tp.rating AS rating,
+            tp.bio AS bio
         FROM tutor_profiles tp
         INNER JOIN users u ON tp.user_id = u.id
         WHERE u.username LIKE ? OR tp.subject LIKE ?
@@ -61,7 +63,8 @@ while ($row = $res->fetch_assoc()) {
         "id" => (int)$row["id"],
         "name" => $row["name"],
         "subject" => $row["subject"],
-        "rating" => (float)$row["rating"]
+        "rating" => (float)$row["rating"],
+        "bio" => $row["bio"]
     ];
 }
 
