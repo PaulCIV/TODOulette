@@ -11,12 +11,49 @@ function json_out($arr, $code = 200) {
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") json_out(["error" => "Invalid request type"], 405);
 
-$email = $_POST["email"] ?? "";
+$email = trim($_POST["email"] ?? "");
 
-if ($email === "") json_out(["error" => "Email field empty"], 400);
+if ($email === "") {
+  json_out(["success" => false, "error" => "Please enter your email address."], 400);
+}
 
+// Look up the user by email
+$stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
+$stmt->bind_param("s", $email);
+$stmt->execute();
+$result = $stmt->get_result();
+$user = $result->fetch_assoc();
+$stmt->close();
+
+if ($user) {
+  $user_id = $user["id"];
+  $token = bin2hex(random_bytes(32)); // 64-char secure random token
+  $expires_at = date("Y-m-d H:i:s", strtotime("+1 hour"));
+
+  $insert = $conn->prepare("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)");
+  $insert->bind_param("iss", $user_id, $token, $expires_at);
+  $insert->execute();
+  $insert->close();
+
+  // Build the reset link
+  $reset_link = "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/reset_password.html?token=" . urlencode($token);
+
+  $subject = "Password Reset Request";
+  $message = "Hi,\n\n"
+    . "We received a request to reset your password.\n\n"
+    . "Click the link below to reset it (expires in 1 hour):\n"
+    . $reset_link . "\n\n"
+    . "If you did not request this, you can safely ignore this email.\n\n"
+    . "— The Team";
+  $headers = "From: no-reply@aptitude.cse.buffalo.edu\r\n"
+    . "Reply-To: no-reply@aptitude.cse.buffalo.edu\r\n"
+    . "X-Mailer: PHP/" . phpversion();
+
+  mail($email, $subject, $message, $headers);
+}
+
+// Always return the same response (prevents user enumeration)
 json_out([
   "success" => true,
-  "data" => [
-  ]
+  "message" => "If an account with that email exists, a reset link has been sent."
 ]);
