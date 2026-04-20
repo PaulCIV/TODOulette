@@ -72,7 +72,7 @@ export default function Login({onSubmit}) {
     }
 
     try {
-      const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/forgot_password.php", {
+      const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/request_reset_password.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
