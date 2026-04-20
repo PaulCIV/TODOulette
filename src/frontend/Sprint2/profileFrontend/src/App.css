@@ -533,6 +533,144 @@ button:focus-visible {
   color: #7a5c1e;
 }
 
+/* ── DELETE ACCOUNT BUTTON ────────────────────────────────────────────────── */
+.delete-account-btn {
+  background: transparent;
+  color: #6b0f0f;
+  border: 2px solid #6b0f0f;
+  border-radius: 999px;
+  padding: 9px 22px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.2s, color 0.2s, transform 0.15s, border-color 0.2s;
+  opacity: 0.75;
+}
+
+.delete-account-btn:hover {
+  background: #6b0f0f;
+  color: #fff;
+  border-color: #6b0f0f;
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* ── DELETE CONFIRMATION MODAL ───────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeInOverlay 0.18s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal-card {
+  background: linear-gradient(to bottom right, #fff8e6 0%, #e8c98c 100%);
+  border-radius: 20px;
+  padding: 40px 36px 32px;
+  max-width: 400px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+  animation: slideUpModal 0.22s ease;
+}
+
+@keyframes slideUpModal {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.modal-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.modal-title {
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 3px;
+  color: #3a2a0a;
+  text-align: center;
+}
+
+.modal-body {
+  font-size: 0.9rem;
+  color: #5a4010;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.modal-cancel-btn {
+  flex: 1;
+  background: transparent;
+  color: #3a2a0a;
+  border: 2px solid #d2b98b;
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.modal-cancel-btn:hover:not(:disabled) {
+  background: rgba(210,185,139,0.35);
+  transform: translateY(-1px);
+}
+
+.modal-cancel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-delete-btn {
+  flex: 1;
+  background: linear-gradient(#7f1d1d, #5a1010);
+  color: #fff;
+  border: 2px solid #7f1d1d;
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 8px rgba(127,29,29,0.35);
+}
+
+.modal-delete-btn:hover:not(:disabled) {
+  background: linear-gradient(#991b1b, #7f1d1d);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(127,29,29,0.5);
+}
+
+.modal-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Profile-specific responsive additions */
 @media (max-width: 1255px) {
   .profile-layout {
@@ -550,4 +688,6 @@ button:focus-visible {
   .game-options { gap: 10px; }
   .game-option  { padding: 14px 8px 12px; }
   .game-emoji   { font-size: 1.6rem; }
+
+  .modal-card { padding: 32px 24px 28px; }
 }
