@@ -120,6 +120,9 @@ function ChangeAvatar({ user, onAvatarChange }) {
   const [preview, setPreview] = useState(user?.profile_picture || avatar);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const fileInputRef = React.useRef(null);
 
   useEffect(() => {
@@ -160,21 +163,78 @@ function ChangeAvatar({ user, onAvatarChange }) {
     } catch { setError("Server error"); }
   };
 
+  const handleDeleteAccount = async () => {
+    setDeleteLoading(true);
+    setDeleteError("");
+    try {
+      const response = await fetch(
+        "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/backend/account_delete.php",
+        { method: "POST", credentials: "include" }
+      );
+      if (response.ok) {
+        window.location.href =
+          "https://aptitude.cse.buffalo.edu/CSE442/2026-Spring/cse-442k/frontend/sprint2/landing";
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setDeleteError(data.error || "Failed to delete account. Please try again.");
+        setDeleteLoading(false);
+      }
+    } catch {
+      setDeleteError("Server error. Please try again.");
+      setDeleteLoading(false);
+    }
+  };
+
   return (
-    <div className="avatar-card">
-      <div className="avatar-ring">
-        <img src={preview} alt="Avatar" className="avatar-large" />
-        <div className="avatar-ring-glow" />
+    <>
+      <div className="avatar-card">
+        <div className="avatar-ring">
+          <img src={preview} alt="Avatar" className="avatar-large" />
+          <div className="avatar-ring-glow" />
+        </div>
+        {error && <p className="feedback-msg error">{error}</p>}
+        {success && <p className="feedback-msg success">{success}</p>}
+        <input type="file" accept="image/png, image/jpeg" onChange={handleFileChange}
+          ref={fileInputRef} style={{ display: "none" }} />
+        <button className="avatar-change-btn" onClick={() => fileInputRef.current.click()}>
+          CHANGE AVATAR
+        </button>
+        <button className="logout-btn" onClick={handleLogout}>LOG OUT</button>
+        <button className="delete-account-btn" onClick={() => setShowDeleteModal(true)}>
+          DELETE ACCOUNT
+        </button>
       </div>
-      {error && <p className="feedback-msg error">{error}</p>}
-      {success && <p className="feedback-msg success">{success}</p>}
-      <input type="file" accept="image/png, image/jpeg" onChange={handleFileChange}
-        ref={fileInputRef} style={{ display: "none" }} />
-      <button className="avatar-change-btn" onClick={() => fileInputRef.current.click()}>
-        CHANGE AVATAR
-      </button>
-      <button className="logout-btn" onClick={handleLogout}>LOG OUT</button>
-    </div>
+
+      {/* ── DELETE CONFIRMATION MODAL ── */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={() => !deleteLoading && setShowDeleteModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon">⚠️</div>
+            <h3 className="modal-title">DELETE ACCOUNT</h3>
+            <p className="modal-body">
+              Are you sure you want to delete your account? This action is irreversible.
+            </p>
+            {deleteError && <p className="feedback-msg error">{deleteError}</p>}
+            <div className="modal-actions">
+              <button
+                className="modal-cancel-btn"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={deleteLoading}
+              >
+                CANCEL
+              </button>
+              <button
+                className="modal-delete-btn"
+                onClick={handleDeleteAccount}
+                disabled={deleteLoading}
+              >
+                {deleteLoading ? "DELETING…" : "DELETE"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
