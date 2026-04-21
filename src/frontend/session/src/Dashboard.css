@@ -472,6 +472,7 @@ button:focus-visible {
 .chat-container {
     /* Use a fixed width or a solid min-width */
     min-width: 390px; /* Prevents the squishing you see in the screenshot */
+    width: 400px;
     flex-shrink: 0;   /* Crucial: prevents flexbox from compressing it */
     
     height: 550px;
@@ -513,6 +514,12 @@ button:focus-visible {
     word-wrap: break-word;
     position: relative;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    /* ... existing styles ... */
+    max-width: 80%;       /* Prevents bubble from taking full width */
+    word-wrap: break-word; /* Older browser support */
+    overflow-wrap: break-word; /* Ensures long words wrap to the next line */
+    white-space: pre-wrap; /* Preserves spaces but wraps text */
+}
 }
 
 /* "Me" messages match the "Selected Task" gold */
