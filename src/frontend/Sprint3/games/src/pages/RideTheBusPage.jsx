@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import defaultAvatar from "../assets/defaultavatar.png";
 import "../styles/bus.css";
 
@@ -20,6 +20,8 @@ export default function RideTheBusPage() {
   const [prompt, setPrompt] = useState("");
   const [card, setCard] = useState(null);
   const [finalCard, setFinalCard] = useState(null);
+  const [revealedCards, setRevealedCards] = useState([]);
+  const [hasHiddenStarter, setHasHiddenStarter] = useState(false);
   const [multiplier, setMultiplier] = useState(1);
   const [selectedChoice, setSelectedChoice] = useState("");
   const [status, setStatus] = useState("idle");
@@ -28,6 +30,8 @@ export default function RideTheBusPage() {
   const [msg, setMsg] = useState("");
   const [resultText, setResultText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const requestLockRef = useRef(false);
 
   useEffect(() => {
     function handleResize() {
@@ -124,7 +128,14 @@ export default function RideTheBusPage() {
       body: form,
     });
 
-    const data = await response.json().catch(() => ({}));
+    const text = await response.text();
+    let data = {};
+
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(text || `Request failed (${response.status})`);
+    }
 
     if (!response.ok) {
       throw new Error(data.error || data.message || `Request failed (${response.status})`);
@@ -174,6 +185,8 @@ export default function RideTheBusPage() {
     setPrompt("");
     setCard(null);
     setFinalCard(null);
+    setRevealedCards([]);
+    setHasHiddenStarter(false);
     setMultiplier(1);
     setSelectedChoice("");
     setStatus("idle");
@@ -181,60 +194,94 @@ export default function RideTheBusPage() {
     setPayout(0);
     setResultText("");
     setMsg("");
+    setIsLoading(false);
+    requestLockRef.current = false;
   }
 
-  function applyStartData(data) {
-    setGameId(data.game_id ?? null);
-    setRound(Number(data.round ?? 1));
-    setPrompt(String(data.prompt ?? ""));
-    setCard(data.card ?? null);
+  function normalizeData(raw) {
+    const d = raw?.data || raw;
+
+    return {
+      success: raw?.success ?? d?.success ?? true,
+      gameId: d?.game_id ?? d?.gameId ?? null,
+      round: Number(d?.round ?? 0),
+      prompt: String(d?.prompt ?? d?.next_prompt ?? ""),
+      nextPrompt:
+        typeof d?.next_prompt !== "undefined" ? String(d.next_prompt ?? "") : undefined,
+      card: d?.card ?? null,
+      finalCard: d?.final_card ?? d?.finalCard ?? null,
+      multiplier:
+        typeof d?.multiplier !== "undefined" ? Number(d.multiplier ?? 1) : undefined,
+      status: String(d?.status ?? "idle"),
+      outcome:
+        typeof d?.outcome !== "undefined" ? String(d.outcome ?? "") : undefined,
+      payout:
+        typeof d?.payout !== "undefined" ? Number(d.payout ?? 0) : undefined,
+      correct: typeof d?.correct !== "undefined" ? d.correct : undefined,
+      newBalance: d?.new_balance ?? d?.newBalance,
+      error: raw?.error || d?.error || "",
+    };
+  }
+
+  function applyStartData(raw) {
+    const data = normalizeData(raw);
+
+    setGameId(data.gameId);
+    setRound(data.round || 1);
+    setPrompt(data.prompt);
+    setCard(null);
     setFinalCard(null);
-    setMultiplier(Number(data.multiplier ?? 1));
+    setRevealedCards([]);
+    setHasHiddenStarter(true);
+    setMultiplier(typeof data.multiplier !== "undefined" ? data.multiplier : 1);
     setSelectedChoice("");
-    setStatus(String(data.status ?? "in_progress"));
+    setStatus(data.status || "in_progress");
     setOutcome("");
     setPayout(0);
-    setResultText("");
+    setResultText("Pick a color first. The first visible card will appear after your guess.");
   }
 
-  function applyGuessData(data) {
-    const resolvedStatus = String(data.status ?? status);
-    const resolvedRound = Number(data.round ?? round);
+  function applyGuessData(raw) {
+    const data = normalizeData(raw);
+    const resolvedStatus = data.status || status;
+    const resolvedRound = data.round || round;
 
     setStatus(resolvedStatus);
     setRound(resolvedRound);
 
     if (data.card) {
       setCard(data.card);
+      setFinalCard(null);
+      setHasHiddenStarter(false);
+      setRevealedCards((prev) => [...prev, data.card]);
     }
 
-    if (data.final_card) {
-      setFinalCard(data.final_card);
+    if (data.finalCard) {
+      setFinalCard(data.finalCard);
+      setCard(null);
+      setHasHiddenStarter(false);
     }
 
     if (typeof data.multiplier !== "undefined") {
-      setMultiplier(Number(data.multiplier ?? 1));
+      setMultiplier(data.multiplier);
     }
 
-    if (typeof data.next_prompt !== "undefined") {
-      setPrompt(String(data.next_prompt ?? ""));
+    if (typeof data.nextPrompt !== "undefined") {
+      setPrompt(data.nextPrompt);
     }
 
     if (typeof data.outcome !== "undefined") {
-      setOutcome(String(data.outcome ?? ""));
+      setOutcome(data.outcome);
     }
 
     if (typeof data.payout !== "undefined") {
-      setPayout(Number(data.payout ?? 0));
+      setPayout(data.payout);
     }
 
     if (resolvedStatus === "finished") {
-      const correct = data.correct;
-      const resolvedOutcome = String(data.outcome ?? "");
-
-      if (resolvedOutcome === "win") {
+      if (data.outcome === "win") {
         setResultText(`You cleared the full route. Payout: ${Number(data.payout ?? 0)}`);
-      } else if (correct === false || resolvedOutcome === "lose") {
+      } else if (data.correct === false || data.outcome === "lose") {
         setResultText("Wrong pick. The run ends here.");
       } else {
         setResultText("Round complete.");
@@ -247,14 +294,15 @@ export default function RideTheBusPage() {
   }
 
   async function handleStartGame() {
-    if (isLoading) return;
+    if (isLoading || requestLockRef.current) return;
     setMsg("");
 
     if (!validateBet()) return;
 
     try {
-      setIsLoading(true);
       resetGame();
+      requestLockRef.current = true;
+      setIsLoading(true);
 
       const data = await apiPost("ride_the_bus_start.php", {
         bet: String(Number(bet)),
@@ -262,8 +310,9 @@ export default function RideTheBusPage() {
 
       applyStartData(data);
 
-      if (typeof data.new_balance === "number") {
-        setCoins(data.new_balance);
+      const normalized = normalizeData(data);
+      if (typeof normalized.newBalance === "number") {
+        setCoins(normalized.newBalance);
       } else {
         await loadBalance();
       }
@@ -271,11 +320,12 @@ export default function RideTheBusPage() {
       setMsg(error.message || "Failed to start game");
     } finally {
       setIsLoading(false);
+      requestLockRef.current = false;
     }
   }
 
   async function handleGuess(choice) {
-    if (isLoading || !gameId || status === "finished") return;
+    if (isLoading || requestLockRef.current || !gameId || status === "finished") return;
     setMsg("");
 
     const chosen = choice || selectedChoice;
@@ -285,6 +335,7 @@ export default function RideTheBusPage() {
     }
 
     try {
+      requestLockRef.current = true;
       setIsLoading(true);
       setSelectedChoice(chosen);
 
@@ -295,9 +346,10 @@ export default function RideTheBusPage() {
 
       applyGuessData(data);
 
-      if (typeof data.new_balance === "number") {
-        setCoins(data.new_balance);
-      } else if (String(data.status ?? "") === "finished") {
+      const normalized = normalizeData(data);
+      if (typeof normalized.newBalance === "number") {
+        setCoins(normalized.newBalance);
+      } else if (normalized.status === "finished") {
         await loadBalance();
       }
 
@@ -306,6 +358,7 @@ export default function RideTheBusPage() {
       setMsg(error.message || "Failed to submit guess");
     } finally {
       setIsLoading(false);
+      requestLockRef.current = false;
     }
   }
 
@@ -319,7 +372,35 @@ export default function RideTheBusPage() {
     return [];
   }
 
+  function getComparisonInfo() {
+    if (revealedCards.length === 0) return null;
+
+    if (round === 2 && revealedCards.length >= 1) {
+      return {
+        title: "Reference Card",
+        cards: [revealedCards[revealedCards.length - 1]],
+      };
+    }
+
+    if (round === 3 && revealedCards.length >= 2) {
+      return {
+        title: "Use These Two Cards",
+        cards: [revealedCards[revealedCards.length - 2], revealedCards[revealedCards.length - 1]],
+      };
+    }
+
+    if (round === 4 && revealedCards.length >= 3) {
+      return {
+        title: "Your Path So Far",
+        cards: revealedCards.slice(0, 3),
+      };
+    }
+
+    return null;
+  }
+
   const currentChoices = getChoicesForRound();
+  const comparisonInfo = getComparisonInfo();
 
   return (
     <>
@@ -440,7 +521,7 @@ export default function RideTheBusPage() {
               <button
                 className="primary-btn"
                 onClick={handleStartGame}
-                disabled={isLoading || status === "in_progress"}
+                disabled={isLoading || status === "in_progress" || requestLockRef.current}
               >
                 {isLoading && status === "idle" ? "STARTING..." : "START GAME"}
               </button>
@@ -451,7 +532,7 @@ export default function RideTheBusPage() {
                   resetGame();
                   setBet("");
                 }}
-                disabled={isLoading}
+                disabled={isLoading || requestLockRef.current}
               >
                 RESET
               </button>
@@ -460,16 +541,16 @@ export default function RideTheBusPage() {
             <div className="bus-stage">
               <div className="bus-progress">
                 <div className={`bus-step ${round >= 1 ? (status !== "idle" ? "active" : "") : ""} ${round > 1 ? "done" : ""}`}>
-                  Red / Black
+                  1. Red / Black
                 </div>
                 <div className={`bus-step ${round === 2 ? "active" : ""} ${round > 2 ? "done" : ""}`}>
-                  Higher / Lower
+                  2. Higher / Lower
                 </div>
                 <div className={`bus-step ${round === 3 ? "active" : ""} ${round > 3 ? "done" : ""}`}>
-                  Inside / Outside
+                  3. Inside / Outside
                 </div>
                 <div className={`bus-step ${round === 4 ? "active" : ""} ${status === "finished" && outcome === "win" ? "done" : ""}`}>
-                  Suit Guess
+                  4. Suit Guess
                 </div>
               </div>
 
@@ -477,10 +558,145 @@ export default function RideTheBusPage() {
                 {prompt || "Start a run to begin"}
               </div>
 
+              {comparisonInfo && (
+                <div style={{ marginBottom: "18px" }}>
+                  <div
+                    style={{
+                      textAlign: "center",
+                      fontWeight: 900,
+                      marginBottom: "10px",
+                      color: "#f6e6bf",
+                      letterSpacing: "0.04em",
+                    }}
+                  >
+                    {comparisonInfo.title}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      flexWrap: "wrap",
+                      gap: "14px",
+                    }}
+                  >
+                    {comparisonInfo.cards.map((comparisonCard, index) => (
+                      <div
+                        key={`${comparisonCard.rank}-${comparisonCard.suit}-${index}`}
+                        style={{ textAlign: "center" }}
+                      >
+                        <div
+                          style={{
+                            color: "rgba(255,255,255,0.75)",
+                            fontSize: "12px",
+                            fontWeight: 800,
+                            marginBottom: "6px",
+                            letterSpacing: "0.06em",
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {round === 2 ? "Reference" : `Card ${index + 1}`}
+                        </div>
+                        {renderCard(comparisonCard)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="bus-card-center">
-                {finalCard ? renderCard(finalCard) : card ? renderCard(card) : (
+                {finalCard ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        color: "rgba(255,255,255,0.75)",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        marginBottom: "6px",
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        textAlign: "center",
+                      }}
+                    >
+                      Final Card
+                    </div>
+                    {renderCard(finalCard)}
+                  </div>
+                ) : card ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        color: "rgba(255,255,255,0.75)",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        marginBottom: "6px",
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        textAlign: "center",
+                      }}
+                    >
+                      New Card
+                    </div>
+                    {renderCard(card)}
+                  </div>
+                ) : hasHiddenStarter && status === "in_progress" && round === 1 ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        color: "rgba(255,255,255,0.75)",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        marginBottom: "6px",
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        textAlign: "center",
+                      }}
+                    >
+                      Hidden Starter
+                    </div>
+                    {renderHiddenCard()}
+                  </div>
+                ) : (
                   <div className="bus-empty-slot">The current card will appear here</div>
                 )}
+              </div>
+
+              <div
+                style={{
+                  textAlign: "center",
+                  marginBottom: "14px",
+                  color: "rgba(255,255,255,0.88)",
+                  fontWeight: 700,
+                }}
+              >
+                {round === 1 && "Choose the color first. Your first visible card appears after the guess."}
+                {round === 2 && "Compare the new card against the reference card above."}
+                {round === 3 && "Judge whether the new card falls inside or outside the two shown cards."}
+                {round === 4 && "Make your final suit guess."}
               </div>
 
               <div className="bus-actions">
@@ -489,9 +705,9 @@ export default function RideTheBusPage() {
                     key={choice}
                     className={`choice-btn bus-choice-btn ${selectedChoice === choice ? "active" : ""}`}
                     onClick={() => handleGuess(choice)}
-                    disabled={isLoading || status === "finished"}
+                    disabled={isLoading || status === "finished" || requestLockRef.current}
                   >
-                    {choice.toUpperCase()}
+                    {requestLockRef.current && selectedChoice === choice ? "WAIT..." : choice.toUpperCase()}
                   </button>
                 ))}
               </div>
@@ -554,6 +770,22 @@ function renderCard(card) {
       <div className={`card-corner bottom ${isRed ? "card-red" : "card-black"}`}>
         <div className="card-rank">{rank}</div>
         <div className="card-suit">{suitSymbol}</div>
+      </div>
+    </div>
+  );
+}
+
+function renderHiddenCard() {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <div className="playing-card hidden">
+        <div className="card-center">?</div>
       </div>
     </div>
   );
