@@ -612,6 +612,7 @@ export default function Dashboard({ users }) {
   const cycleIntervalRef = useRef(null);
   const taskElemsRef = useRef([]); // refs to each rendered task div
   const [showHelp, setShowHelp] = useState(false);
+  const [completedIds, setCompletedIds] = useState(new Set());
   const [activeGame, setActiveGame] = useState(() => {
     const cached = localStorage.getItem('activeGame');
     return cached ? parseInt(cached, 10) : 0;
@@ -908,6 +909,36 @@ export default function Dashboard({ users }) {
       setCyclingIndex(null);
       console.error("Spin error:", error);
       setSpinning(false);
+    }
+  };
+
+  // COMPLETE A TASK
+  const completeTask = async (task) => {
+    const id = task.id;
+    // Optimistically toggle the checkmark
+    setCompletedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) { next.delete(id); } else { next.add(id); }
+      return next;
+    });
+    try {
+      const completion = await fetch("/CSE442/2026-Spring/cse-442k/backend/task_complete.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ task_id: id }),
+      });
+      let coinData = await completion.json();
+      //const newCoins = await fetch("/CSE442/2026-Spring/cse-442k/backend/balance.php");
+      // coinData = await newCoins.json();
+      if (coinData.success) setCoins(coinData.coins);
+    } catch (error) {
+      console.error("Complete task error:", error);
+      // Revert on failure
+      setCompletedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) { next.delete(id); } else { next.add(id); }
+        return next;
+      });
     }
   };
 
@@ -1228,31 +1259,42 @@ export default function Dashboard({ users }) {
               );
             })()}
             <div className="tasks">
-            {tasks.map((task, index) => (
-              <div
-                key={task.id}
-                ref={(el) => { taskElemsRef.current[index] = el; }}
-                className={
-                  "task task-row " +
-                  (selectedIndex === index ? "selected " : "") +
-                  (cyclingIndex === index && spinning ? "cycling " : "")
-                }
-              >
-                <span
-                  className="task-title-clickable"
-                  onClick={() => !spinning && setEditingTask(task)}
+            {tasks.map((task, index) => {
+              const isCompleted = completedIds.has(task.id);
+              return (
+                <div
+                  key={task.id}
+                  ref={(el) => { taskElemsRef.current[index] = el; }}
+                  className={
+                    "task task-row " +
+                    (selectedIndex === index ? "selected " : "") +
+                    (cyclingIndex === index && spinning ? "cycling " : "") +
+                    (isCompleted ? "completed " : "")
+                  }
                 >
-                  {task.title}
-                </span>
-                <button
-                  className="task-delete-btn"
-                  onClick={(e) => { e.stopPropagation(); if (!spinning) removeTask(index); }}
-                  aria-label="Delete task"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+                  <button
+                    className={"task-checkbox" + (isCompleted ? " task-checkbox--checked" : "")}
+                    onClick={(e) => { e.stopPropagation(); if (!spinning) completeTask(task); }}
+                    aria-label={isCompleted ? "Mark incomplete" : "Mark complete"}
+                  >
+                    {isCompleted && <span className="task-checkbox-check">✓</span>}
+                  </button>
+                  <span
+                    className={"task-title-clickable" + (isCompleted ? " task-title--completed" : "")}
+                    onClick={() => !spinning && !isCompleted && setEditingTask(task)}
+                  >
+                    {task.title}
+                  </span>
+                  <button
+                    className="task-delete-btn"
+                    onClick={(e) => { e.stopPropagation(); if (!spinning) removeTask(index); }}
+                    aria-label="Delete task"
+                  >
+                    ✕
+                  </button>
+                </div>
+              );
+            })}
             <button
               className="task add-task-trigger"
               onClick={() => setShowAddModal(true)}

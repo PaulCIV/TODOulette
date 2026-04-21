@@ -1095,6 +1095,58 @@ button:focus-visible {
   border-radius: 6px;
 }
 
+/* ── TASK CHECKBOX ───────────────────────────────────────────────────────── */
+.task-checkbox {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid #888;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+  margin-right: 4px;
+}
+
+.task-checkbox:hover {
+  border-color: #166534;
+  background: rgba(22, 101, 52, 0.1);
+  transform: scale(1.1);
+}
+
+.task-checkbox--checked {
+  border-color: #166534;
+  background: #166534;
+}
+
+.task-checkbox--checked:hover {
+  background: #14532d;
+  border-color: #14532d;
+}
+
+.task-checkbox-check {
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.task.completed {
+  opacity: 0.6;
+}
+
+.task-title--completed {
+  text-decoration: line-through;
+  color: #666;
+  cursor: default !important;
+}
+
 /* ── TASK ROW (edit + delete) ────────────────────────────────────────────── */
 .task-row {
   display: flex;
