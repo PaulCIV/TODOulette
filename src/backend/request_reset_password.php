@@ -33,6 +33,13 @@ $result = $stmt->get_result();
 $user   = $result->fetch_assoc();
 $stmt->close();
 
+  if ($user) {
+    error_log("User found, sending email to: $email");
+    // ... rest of your code
+  } else {
+    error_log("No user found for email: $email");
+  }
+
 if ($user) {
   $user_id    = $user["id"];
   $token      = bin2hex(random_bytes(32)); // 64-char secure random token
@@ -54,7 +61,7 @@ if ($user) {
     . "Click the link below to reset it (expires in 1 hour):\n"
     . $reset_link . "\n\n"
     . "If you did not request this, you can safely ignore this email.\n\n"
-    . "— The Todoulette Team";
+    . "The Todoulette Team";
   $headers = "From: no-reply@aptitude.cse.buffalo.edu\r\n"
     . "Reply-To: no-reply@aptitude.cse.buffalo.edu\r\n"
     . "X-Mailer: PHP/" . phpversion();
