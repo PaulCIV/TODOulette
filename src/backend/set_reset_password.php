@@ -1,4 +1,7 @@
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 header("Content-Type: application/json");
 include(__DIR__ . "/cors.php");
 include(__DIR__ . "/connection.php");
@@ -40,6 +43,10 @@ $stmt = $conn->prepare(
    WHERE pr.token = ?
    LIMIT 1"
 );
+if (!$stmt) {
+  error_log("prepare failed: " . $conn->error);
+  json_out(["success" => false, "error" => "DB error: " . $conn->error], 500);
+}
 $stmt->bind_param("s", $token);
 $stmt->execute();
 $result = $stmt->get_result();
@@ -62,7 +69,7 @@ if (strtotime($reset["expires_at"]) < time()) {
 $hashed = password_hash($password, PASSWORD_BCRYPT);
 
 // Update the user's password
-$update = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+$update = $conn->prepare("UPDATE `users` SET `password_hash` = ? WHERE `id` = ?");
 $update->bind_param("si", $hashed, $reset["user_id"]);
 $update->execute();
 $update->close();
