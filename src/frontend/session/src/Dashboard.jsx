@@ -418,6 +418,8 @@ return () => clearInterval(interval);
               placeholder="Type a message..." 
               value={currentMsg}
               onChange={(e) => setCurrentMsg(e.target.value)}
+              maxLength={200} // Limits the characters the user can type
+              onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
             />
             <button type="submit">Send</button>
           </form>
