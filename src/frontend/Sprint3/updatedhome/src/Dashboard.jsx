@@ -626,6 +626,41 @@ export default function Dashboard({ users }) {
   const [skipWarning, setSkipWarning] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
+  //NOTURD
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const [noteContent, setNoteContent] = useState("");
+
+  useEffect(() => {
+    const fetchNote = async () => {
+        try {
+            const response = await fetch("/CSE442/2026-Spring/cse-442k/backend/get_note.php");
+            const data = await response.json();
+            if (data.success) {
+                setNoteContent(data.content);
+            }
+        } catch (err) {
+            console.error("Failed to fetch note:", err);
+        }
+    };
+
+    fetchNote();
+}, []); // Runs once on mount
+
+  const handleSaveNote = async (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault(); // Prevent new line
+        try {
+            await fetch("/CSE442/2026-Spring/cse-442k/backend/update_note.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ note_content: noteContent })
+            });
+            // Optional: Show a "Saved" indicator
+        } catch (err) {
+            console.error("Failed to save note:", err);
+        }
+    }
+  };
   const isWeeklyRef = useRef(isWeekly);
   useEffect(() => { isWeeklyRef.current = isWeekly; }, [isWeekly]);
 
@@ -1313,6 +1348,27 @@ export default function Dashboard({ users }) {
           </div>
         )}
       </div>
+    {/* Sticky Note Toggle Button */}
+    {!isNoteOpen && (
+        <button className="pull-up-note-btn" onClick={() => setIsNoteOpen(true)}>
+            Pull up sticky note
+        </button>
+    )}
+
+    {/* The Sticky Note */}
+    {isNoteOpen && (
+        <div className="sticky-note-container">
+            <div className="sticky-note">
+                <button className="close-note" onClick={() => setIsNoteOpen(false)}>&times;</button>
+                <textarea
+                    value={noteContent}
+                    onChange={(e) => setNoteContent(e.target.value)}
+                    onKeyDown={handleSaveNote}
+                    placeholder="Write a note... (Press Enter to save)"
+                />
+            </div>
+        </div>
+    )}
     </div>
   );
 }
