@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import defaultAvatar from "../assets/defaultavatar.png";
 import "../styles/double.css";
 
@@ -23,6 +23,8 @@ export default function DoubleOrNothingPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [lastOutcome, setLastOutcome] = useState("");
   const [gameStarted, setGameStarted] = useState(false);
+
+  const requestLockRef = useRef(false);
 
   useEffect(() => {
     function handleResize() {
@@ -52,9 +54,7 @@ export default function DoubleOrNothingPage() {
       if (parsed?.username) {
         setUsername(parsed.username);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   async function loadUserInfo() {
@@ -123,7 +123,14 @@ export default function DoubleOrNothingPage() {
       body: form,
     });
 
-    const data = await response.json().catch(() => ({}));
+    const text = await response.text();
+    let data = {};
+
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(text || `Request failed (${response.status})`);
+    }
 
     if (!response.ok) {
       throw new Error(data.error || data.message || `Request failed (${response.status})`);
@@ -150,6 +157,8 @@ export default function DoubleOrNothingPage() {
     setCanContinue(false);
     setLastOutcome("");
     setGameStarted(false);
+    setIsLoading(false);
+    requestLockRef.current = false;
   }
 
   function validateBet() {
@@ -175,54 +184,67 @@ export default function DoubleOrNothingPage() {
     return true;
   }
 
+  function normalizeData(raw) {
+    const d = raw?.data || raw;
+
+    return {
+      success: raw?.success ?? d?.success ?? true,
+      sessionId: d?.session_id ?? d?.game_id ?? d?.id ?? null,
+      currentWinnings: Number(d?.current_winnings ?? d?.winnings ?? 0),
+      finalWinnings: Number(d?.final_winnings ?? d?.current_winnings ?? d?.winnings ?? 0),
+      outcome: String(d?.outcome ?? ""),
+      status: String(d?.status ?? ""),
+      newBalance: d?.new_balance ?? d?.newBalance,
+      error: raw?.error || d?.error || "",
+    };
+  }
+
   async function handleStart() {
-    if (isLoading) return;
+    if (isLoading || requestLockRef.current) return;
     setMsg("");
 
     if (!validateBet()) return;
 
     try {
+      requestLockRef.current = true;
       setIsLoading(true);
       setResultText("");
       setLastOutcome("");
 
-      const data = await apiPost("double_or_nothing_start.php", {
-        bet: String(Number(bet)),
-      });
+      const data = normalizeData(
+        await apiPost("double_or_nothing_start.php", {
+          bet: String(Number(bet)),
+        })
+      );
 
-      const returnedSessionId =
-        data.session_id ?? data.game_id ?? data.id ?? null;
-      const winnings =
-        data.current_winnings ?? data.winnings ?? 0;
-      const outcome =
-        data.outcome ?? "";
-      const status =
-        data.status ?? "";
-
-      if (returnedSessionId !== null) {
-        setSessionId(returnedSessionId);
+      if (!data.success) {
+        throw new Error(data.error || "Failed to start game");
       }
 
-      setCurrentWinnings(Number(winnings) || 0);
-      setGameStarted(true);
-      setLastOutcome(String(outcome));
+      if (data.sessionId !== null) {
+        setSessionId(data.sessionId);
+      }
 
-      if (typeof data.new_balance === "number") {
-        setCoins(data.new_balance);
+      setCurrentWinnings(data.currentWinnings);
+      setGameStarted(true);
+      setLastOutcome(data.outcome);
+
+      if (typeof data.newBalance === "number") {
+        setCoins(data.newBalance);
       } else {
         await loadBalance();
       }
 
-      if (status === "can_continue") {
+      if (data.status === "can_continue") {
         setCanContinue(true);
         setResultText(
-          outcome === "win"
-            ? `You won the opening round. Current winnings: ${Number(winnings) || 0}`
-            : `Round started. Current winnings: ${Number(winnings) || 0}`
+          data.outcome === "win"
+            ? `You won the opening round. Current winnings: ${data.currentWinnings}`
+            : `Round started. Current winnings: ${data.currentWinnings}`
         );
       } else {
         setCanContinue(false);
-        if (outcome === "lose") {
+        if (data.outcome === "lose") {
           setResultText("You lost everything this round.");
         } else {
           setResultText("Round finished.");
@@ -232,78 +254,78 @@ export default function DoubleOrNothingPage() {
       setMsg(error.message || "Failed to start game");
     } finally {
       setIsLoading(false);
+      requestLockRef.current = false;
     }
   }
 
   async function handleContinue() {
-    if (isLoading || !sessionId || !canContinue) return;
+    if (isLoading || requestLockRef.current || !sessionId || !canContinue) return;
 
     try {
+      requestLockRef.current = true;
       setIsLoading(true);
       setMsg("");
 
-      const data = await apiPost("double_or_nothing_continue.php", {
-        session_id: String(sessionId),
-      });
+      const data = normalizeData(
+        await apiPost("double_or_nothing_continue.php", {
+          session_id: String(sessionId),
+        })
+      );
 
-      const winnings =
-        data.current_winnings ?? data.winnings ?? 0;
-      const outcome =
-        data.outcome ?? "";
-      const status =
-        data.status ?? "";
+      setCurrentWinnings(data.currentWinnings);
+      setLastOutcome(data.outcome);
 
-      setCurrentWinnings(Number(winnings) || 0);
-      setLastOutcome(String(outcome));
-
-      if (typeof data.new_balance === "number") {
-        setCoins(data.new_balance);
+      if (typeof data.newBalance === "number") {
+        setCoins(data.newBalance);
       } else {
         await loadBalance();
       }
 
-      if (outcome === "lose" || status === "finished") {
+      if (data.outcome === "lose" || data.status === "finished") {
         setCanContinue(false);
         setResultText("You lost everything this round.");
       } else {
         setCanContinue(true);
-        setResultText(`You doubled again. Current winnings: ${Number(winnings) || 0}`);
+        setResultText(`You doubled again. Current winnings: ${data.currentWinnings}`);
       }
     } catch (error) {
       setMsg(error.message || "Failed to continue");
     } finally {
       setIsLoading(false);
+      requestLockRef.current = false;
     }
   }
 
   async function handleCashOut() {
-    if (isLoading || !sessionId || !gameStarted) return;
+    if (isLoading || requestLockRef.current || !sessionId || !gameStarted || !canContinue) return;
 
     try {
+      requestLockRef.current = true;
       setIsLoading(true);
       setMsg("");
 
-      const data = await apiPost("double_or_nothing_cashout.php", {
-        session_id: String(sessionId),
-      });
+      const data = normalizeData(
+        await apiPost("double_or_nothing_cashout.php", {
+          session_id: String(sessionId),
+        })
+      );
 
-      const finalWinnings =
-        data.final_winnings ?? data.current_winnings ?? data.winnings ?? currentWinnings;
-
-      if (typeof data.new_balance === "number") {
-        setCoins(data.new_balance);
+      if (typeof data.newBalance === "number") {
+        setCoins(data.newBalance);
       } else {
         await loadBalance();
       }
 
+      setCurrentWinnings(data.finalWinnings);
       setCanContinue(false);
       setLastOutcome("cashout");
-      setResultText(`You cashed out with ${Number(finalWinnings) || 0} coins.`);
+      setResultText(`You cashed out with ${data.finalWinnings} coins.`);
       setSessionId(null);
     } catch (error) {
       setMsg(error.message || "Failed to cash out");
     } finally {
       setIsLoading(false);
+      requestLockRef.current = false;
     }
   }
 
@@ -422,14 +444,14 @@ export default function DoubleOrNothingPage() {
                 placeholder="Enter bet"
                 value={bet}
                 onChange={(e) => setBet(e.target.value)}
-                disabled={isLoading || gameStarted}
+                disabled={isLoading || gameStarted || requestLockRef.current}
                 aria-label="Bet amount"
               />
 
               <button
                 className="primary-btn"
                 onClick={handleStart}
-                disabled={isLoading || gameStarted}
+                disabled={isLoading || gameStarted || requestLockRef.current}
               >
                 {isLoading && !gameStarted ? "STARTING..." : "START"}
               </button>
@@ -443,7 +465,7 @@ export default function DoubleOrNothingPage() {
                     setResultText("");
                     setMsg("");
                   }}
-                  disabled={isLoading}
+                  disabled={isLoading || requestLockRef.current}
                 >
                   RESET
                 </button>
@@ -471,7 +493,7 @@ export default function DoubleOrNothingPage() {
                 <button
                   className="primary-btn double-action-btn"
                   onClick={handleContinue}
-                  disabled={isLoading || !canContinue}
+                  disabled={isLoading || !canContinue || requestLockRef.current}
                 >
                   {isLoading && canContinue ? "DOUBLING..." : "DOUBLE AGAIN"}
                 </button>
@@ -479,9 +501,9 @@ export default function DoubleOrNothingPage() {
                 <button
                   className="secondary-btn double-action-btn"
                   onClick={handleCashOut}
-                  disabled={isLoading || !gameStarted}
+                  disabled={isLoading || !canContinue || requestLockRef.current}
                 >
-                  {isLoading && gameStarted && !canContinue ? "WAIT..." : "CASH OUT"}
+                  {isLoading && canContinue ? "WAIT..." : "CASH OUT"}
                 </button>
               </div>
 
