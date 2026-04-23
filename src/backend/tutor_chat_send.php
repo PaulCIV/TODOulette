@@ -25,6 +25,11 @@ $stmtRole->bind_param("i", $user_id);
 $stmtRole->execute();
 $roleRow = $stmtRole->get_result()->fetch_assoc();
 $isTutor = (int)$roleRow["tutor"] === 1;
+
+if ((isset($_GET["role"]) && $_GET["role"] === "student") ||
+    (isset($_POST["role"]) && $_POST["role"] === "student")) {
+    $isTutor = false;
+}
  
 // Tutors pass student_id, students pass tutor_id
 $other_id_raw = $isTutor
