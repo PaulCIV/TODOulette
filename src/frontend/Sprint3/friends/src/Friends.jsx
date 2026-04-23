@@ -9,6 +9,7 @@ export default function Friends() {
     const [statusMessage, setStatusMessage] = useState("");
     const [isError, setIsError] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [profileData, setProfileData] = useState(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [coins, setCoins] = useState(0);
@@ -128,6 +129,48 @@ const handleInvite = async (friendId, bet) => {
     }
 };
 
+    const handleViewProfile = async () => {
+        if (isLoading) return;
+
+        if (!searchQuery.trim()) {
+            setProfileData(null);
+            setIsError(true);
+            setStatusMessage("Please enter a username");
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const response = await fetch(
+                `/CSE442/2026-Spring/cse-442k/backend/profile_view.php?user=${encodeURIComponent(searchQuery.trim())}`,
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            const data = await response.json();
+
+            if (data.success === "true" || data.success === true) {
+                setProfileData(data.data);
+                setIsError(false);
+                setStatusMessage("");
+            } else {
+                setProfileData(null);
+                setIsError(true);
+                setStatusMessage(data.error || "User not found");
+            }
+        } catch (err) {
+            console.error("Failed to view profile:", err);
+            setProfileData(null);
+            setIsError(true);
+            setStatusMessage("Request failed");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const [userToDelete, setUserToDelete] = useState(null); // Tracks the friend for the popup
     useEffect(() => {
         document.title = "Friends";
@@ -204,16 +247,19 @@ const handleInvite = async (friendId, bet) => {
 
             if (data.success) {
                 setIsError(false);
+                setProfileData(null);
                 // 5. Set message and clear
                 setStatusMessage(`Friend request sent to ${searchQuery}!`);
                 setSearchQuery("");
             }
             else {
+                setProfileData(null);
                 setIsError(true);
                 setStatusMessage(data.error);
                 setSearchQuery("");
             }
         } catch (error) {
+            setProfileData(null);
             setIsError(true);
             setStatusMessage("sdgksdj");
             setSearchQuery("");
@@ -349,16 +395,26 @@ const handleInvite = async (friendId, bet) => {
                     <input
                         type="text"
                         placeholder="Enter username..."
-                        maxLength={30}
+                        maxLength={20}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        required
                     />
-                    <button type="submit" className="submit" 
+                    <button
+                        type="submit"
+                        className="submit" 
                         style={{ width: "auto", height:"48px", padding: "0 20px", opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
-                        disabled={isLoading} // Prevents clicking
+                        disabled={isLoading}
                     >
                         SEND REQUEST
+                    </button>
+                    <button
+                        type="button"
+                        className="submit"
+                        onClick={handleViewProfile}
+                        style={{ width: "auto", height:"48px", padding: "0 20px", opacity: isLoading ? 0.5 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}
+                        disabled={isLoading}
+                    >
+                        VIEW PROFILE
                     </button>
                 </form>
                 {statusMessage && (
@@ -371,6 +427,21 @@ const handleInvite = async (friendId, bet) => {
                         {statusMessage}
                     </p>
                 )}
+
+                {profileData && (
+                    <div style={{ marginTop: "20px", textAlign: "center" }}>
+                        <img
+                            src={`/CSE442/2026-Spring/cse-442k/pfp_uploads/${profileData.avatar || "default.png"}`}
+                            alt="avatar"
+                            style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", marginBottom: "10px" }}
+                        />
+                        <p><strong>Username:</strong> {profileData.username}</p>
+                        <p><strong>Completed task count:</strong> {profileData["Completed task count"]}</p>
+                        <p><strong>Coins:</strong> {profileData.Coins}</p>
+                        <p><strong>Items:</strong> {profileData.Items}</p>
+                    </div>
+                )}
+
             <section className="requests-section">
                 {friendRequests.length > 0 && (<>
                 <h3>PENDING REQUESTS</h3>
